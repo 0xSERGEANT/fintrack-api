@@ -1,0 +1,19 @@
+Крок 2. Інструменти й hooks - до будь-якої документації, щоб кожен наступний коміт уже проходив перевірки.
+
+- pnpm (corepack), engines node 24, TypeScript strict + noUncheckedIndexedAccess.
+- Мінімальний NestJS + Fastify: src/main.ts, src/app.module.ts, GET /health -> 200 (terminus).
+- Prettier; ESLint 9 flat config (strictTypeChecked + stylisticTypeChecked, eslint-config-prettier останнім);
+  remark-validate-links для перевірки посилань у *.md (крім ai/).
+- Jest + @swc/jest і один smoke-тест tests/smoke: застосунок стартує, /health -> 200 (через Fastify inject).
+- Husky 9:
+  pre-commit -> lint-staged (prettier, eslint --max-warnings=0, перевірка посилань);
+  commit-msg -> commitlint (config-conventional);
+  pre-push -> `make prepush` (typecheck, smoke, build).
+- Makefile з `help` за замовчуванням. Цілі: setup, dev, lint, typecheck, test, build, prepush,
+  verify (усе разом), hooks-demo.
+- `make hooks-demo`: у тимчасовому клоні показує, що коміт із порушенням ESLint відхиляється,
+  повідомлення "fixed stuff" відхиляється, а валідний коміт проходить. Результат - у reports/hooks-demo.txt.
+- standards/checks.md: таблиця | перевірка | інструмент | де запускається | make-ціль |.
+- README.md: розділи Development і Make targets (лише ті цілі, що існують).
+
+Готово, коли `make verify` і `make hooks-demo` проходять.
