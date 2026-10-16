@@ -1,12 +1,14 @@
 # Checks
 
-Every automated check in the repository, where it runs and how to run it locally.
+Every automated check in the repository, where it runs and how to run it locally. Git hooks are
+installed by `make setup` (Husky); pre-commit checks only the staged files.
 
-| Check          | Tool                                                                                         | Where it runs                   | Make target      |
-| -------------- | -------------------------------------------------------------------------------------------- | ------------------------------- | ---------------- |
-| Formatting     | Prettier                                                                                     | `make verify`                   | `make lint`      |
-| Code lint      | ESLint 9, typescript-eslint strict-type-checked + stylistic-type-checked, `--max-warnings=0` | `make verify`                   | `make lint`      |
-| Markdown links | remark-validate-links (+ HTML anchors), `--frail`; `ai/` excluded                            | `make verify`                   | `make lint`      |
-| Type safety    | `tsc --noEmit` (strict)                                                                      | `make verify`                   | `make typecheck` |
-| Smoke test     | Vitest, `tests/smoke` (Fastify inject)                                                       | `make verify` (via `make test`) | `make smoke`     |
-| Build          | Nest CLI (`tsc` to `dist/`)                                                                  | `make verify`                   | `make build`     |
+| Check          | Tool                                                                                         | Where it runs                         | Make target      |
+| -------------- | -------------------------------------------------------------------------------------------- | ------------------------------------- | ---------------- |
+| Formatting     | Prettier                                                                                     | pre-commit, `make verify`             | `make lint`      |
+| Code lint      | ESLint 9, typescript-eslint strict-type-checked + stylistic-type-checked, `--max-warnings=0` | pre-commit, `make verify`             | `make lint`      |
+| Markdown links | remark-validate-links (+ HTML anchors), `--frail`; `ai/` excluded                            | pre-commit, `make verify`             | `make lint`      |
+| Commit message | commitlint, `@commitlint/config-conventional`                                                | commit-msg                            | none (hook only) |
+| Type safety    | `tsc --noEmit` (strict)                                                                      | pre-push, `make verify`               | `make typecheck` |
+| Smoke test     | Vitest, `tests/smoke` (Fastify inject)                                                       | pre-push, `make verify` (`make test`) | `make smoke`     |
+| Build          | Nest CLI (`tsc` to `dist/`)                                                                  | pre-push, `make verify`               | `make build`     |

@@ -13,19 +13,24 @@ Prerequisites:
 - pnpm, pinned in `package.json` (`packageManager`); enable it with `corepack enable pnpm`.
 - GNU Make and Bash. On Windows, run `make` from Git Bash.
 
+`make setup` also installs the git hooks (Husky): pre-commit checks formatting, ESLint and
+Markdown links of staged files, commit-msg enforces Conventional Commits, and pre-push runs
+`make prepush`.
+
 Every check, the tool behind it and where it runs is listed in [standards/checks.md](standards/checks.md).
 
 ## Make targets
 
-| Target           | Description                                            |
-| ---------------- | ------------------------------------------------------ |
-| `make help`      | Show available targets (the default)                   |
-| `make setup`     | Install dependencies from the lockfile                 |
-| `make dev`       | Start the API in watch mode                            |
-| `make lint`      | Check formatting, ESLint and Markdown links            |
-| `make format`    | Format all files with Prettier                         |
-| `make typecheck` | Type-check the sources                                 |
-| `make test`      | Run all tests                                          |
-| `make smoke`     | Run the smoke test (app starts, `/health` returns 200) |
-| `make build`     | Compile the sources to `dist/`                         |
-| `make verify`    | Run every check                                        |
+| Target           | Description                                                 |
+| ---------------- | ----------------------------------------------------------- |
+| `make help`      | Show available targets (the default)                        |
+| `make setup`     | Install dependencies from the lockfile and the git hooks    |
+| `make dev`       | Start the API in watch mode                                 |
+| `make lint`      | Check formatting, ESLint and Markdown links                 |
+| `make format`    | Format all files with Prettier                              |
+| `make typecheck` | Type-check the sources                                      |
+| `make test`      | Run all tests                                               |
+| `make smoke`     | Run the smoke test (app starts, `/health` returns 200)      |
+| `make build`     | Compile the sources to `dist/`                              |
+| `make prepush`   | Type-check, smoke test and build (run by the pre-push hook) |
+| `make verify`    | Run every check                                             |
