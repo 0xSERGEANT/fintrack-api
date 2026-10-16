@@ -25,10 +25,10 @@ typecheck: ## Type-check the sources
 	pnpm exec tsc --noEmit -p tsconfig.json
 
 test: ## Run all tests
-	pnpm exec jest
+	pnpm exec vitest run
 
 smoke: ## Run the smoke test (app starts, /health -> 200)
-	pnpm exec jest tests/smoke
+	pnpm exec vitest run tests/smoke
 
 build: ## Compile the sources to dist/
 	pnpm exec nest build
