@@ -13,9 +13,11 @@ setup: ## Install dependencies from the lockfile and the git hooks
 dev: ## Start the API in watch mode
 	pnpm exec nest start --watch
 
-lint: ## Check formatting (Prettier), code (ESLint) and Markdown links (remark)
+lint: ## Check formatting (Prettier), code (ESLint), shell scripts (ShellCheck) and Markdown links (remark)
 	pnpm exec prettier --check .
 	pnpm exec eslint . --max-warnings=0
+	pnpm exec shellcheck --severity=style scripts/*.sh
+	pnpm exec shellcheck --severity=style --shell=sh .husky/pre-commit .husky/commit-msg .husky/pre-push
 	pnpm exec remark . --frail --quiet --no-stdout
 
 format: ## Format all files with Prettier

@@ -25,6 +25,10 @@ log() {
     printf '%s\n' "$*" | tee -a "$REPORT"
 }
 
+indent() {
+    sed 's/^/        /'
+}
+
 # scenario <accepted|rejected> <evidence regex> <title> <command...>
 # Passes only if the command has the expected outcome and its output matches the evidence,
 # so a commit rejected for an unrelated reason does not count.
@@ -37,11 +41,11 @@ scenario() {
     output="$(printf '%s\n' "$output" | sed 's/\x1b\[[0-9;]*m//g')"
     if [[ "$actual" == "$expected" ]] && lines="$(grep -E -m3 -- "$evidence" <<<"$output")"; then
         log "PASS  $title -> $actual"
-        log "$(sed 's/^/        /' <<<"$lines")"
+        log "$(indent <<<"$lines")"
     else
         failures=$((failures + 1))
         log "FAIL  $title -> expected $expected with output matching /$evidence/, got $actual"
-        log "$(tail -n 15 <<<"$output" | sed 's/^/        /')"
+        log "$(tail -n 15 <<<"$output" | indent)"
     fi
 }
 
@@ -116,6 +120,24 @@ printf '# Notes\n\nSee [the guide](does-not-exist.md).\n' >notes.md
 git add notes.md
 scenario rejected 'Cannot find file' 'pre-commit: broken Markdown link' \
     git commit -m "docs: add notes"
+
+reset_to_base
+cat >scripts/shellcheck-violation.sh <<'SCRIPT'
+#!/usr/bin/env bash
+echo $1
+SCRIPT
+git add scripts/shellcheck-violation.sh
+scenario rejected 'SC2086' 'pre-commit: ShellCheck violation' \
+    git commit -m "build: add helper script"
+
+reset_to_base
+cat >.husky/pre-push <<'HOOK'
+cd $HOME
+make prepush
+HOOK
+git add .husky/pre-push
+scenario rejected 'SC2164' 'pre-commit: ShellCheck violation in a Husky hook' \
+    git commit -m "build(hooks): change pre-push"
 
 # --- commit-msg ------------------------------------------------------------------------------
 # A .txt file matches no lint-staged pattern, so these scenarios depend on commit-msg only.
