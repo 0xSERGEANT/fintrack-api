@@ -35,3 +35,10 @@ Every check, the tool behind it and where it runs is listed in [standards/checks
 | `make prepush`    | Type-check, smoke test and build (run by the pre-push hook)                                                   |
 | `make verify`     | Run every check                                                                                               |
 | `make hooks-demo` | Show in a temporary clone that the git hooks block bad commits and pushes; result in `reports/hooks-demo.txt` |
+
+## Standards
+
+- [Spec format](standards/spec-format.md): how `spec.md` sections and acceptance criteria are written.
+- [ADR template](standards/adr-template.md): MADR template and rules for architecture decisions.
+- [Definition of Done](standards/definition-of-done.md): what makes a commit, a PR and a task done.
+- [Checks](standards/checks.md): every automated check and where it runs.
