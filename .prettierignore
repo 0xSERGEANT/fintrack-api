@@ -1,0 +1,5 @@
+ai/
+dist/
+coverage/
+reports/
+pnpm-lock.yaml

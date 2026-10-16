@@ -17,11 +17,13 @@ Every check, the tool behind it and where it runs is listed in [standards/checks
 
 ## Make targets
 
-| Target           | Description                            |
-| ---------------- | -------------------------------------- |
-| `make help`      | Show available targets (the default)   |
-| `make setup`     | Install dependencies from the lockfile |
-| `make dev`       | Start the API in watch mode            |
-| `make typecheck` | Type-check the sources                 |
-| `make build`     | Compile the sources to `dist/`         |
-| `make verify`    | Run every check                        |
+| Target           | Description                                 |
+| ---------------- | ------------------------------------------- |
+| `make help`      | Show available targets (the default)        |
+| `make setup`     | Install dependencies from the lockfile      |
+| `make dev`       | Start the API in watch mode                 |
+| `make lint`      | Check formatting, ESLint and Markdown links |
+| `make format`    | Format all files with Prettier              |
+| `make typecheck` | Type-check the sources                      |
+| `make build`     | Compile the sources to `dist/`              |
+| `make verify`    | Run every check                             |

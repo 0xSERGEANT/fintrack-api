@@ -2,7 +2,7 @@ SHELL := bash
 .SHELLFLAGS := -eu -o pipefail -c
 .DEFAULT_GOAL := help
 
-.PHONY: help setup dev typecheck build verify
+.PHONY: help setup dev lint format typecheck build verify
 
 help: ## Show available targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  %-12s %s\n", $$1, $$2}'
@@ -13,11 +13,18 @@ setup: ## Install dependencies from the lockfile
 dev: ## Start the API in watch mode
 	pnpm exec nest start --watch
 
+lint: ## Check formatting (Prettier), code (ESLint) and Markdown links (remark)
+	pnpm exec prettier --check .
+	pnpm exec eslint . --max-warnings=0
+	pnpm exec remark . --frail --quiet --no-stdout
+
+format: ## Format all files with Prettier
+	pnpm exec prettier --write .
+
 typecheck: ## Type-check the sources
 	pnpm exec tsc --noEmit -p tsconfig.json
 
 build: ## Compile the sources to dist/
 	pnpm exec nest build
 
-verify: ## Run every check
-	typecheck build
+verify: lint typecheck build ## Run every check

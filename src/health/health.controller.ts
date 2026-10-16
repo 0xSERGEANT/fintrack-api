@@ -3,11 +3,11 @@ import { HealthCheck, HealthCheckService, type HealthCheckResult } from '@nestjs
 
 @Controller('health')
 export class HealthController {
-  constructor(private readonly health: HealthCheckService) {}
+    constructor(private readonly health: HealthCheckService) {}
 
-  @Get()
-  @HealthCheck()
-  check(): Promise<HealthCheckResult> {
-    return this.health.check([]);
-  }
+    @Get()
+    @HealthCheck()
+    check(): Promise<HealthCheckResult> {
+        return this.health.check([]);
+    }
 }
