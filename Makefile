@@ -2,7 +2,7 @@ SHELL := bash
 .SHELLFLAGS := -eu -o pipefail -c
 .DEFAULT_GOAL := help
 
-.PHONY: help setup dev lint format typecheck test smoke build prepush verify
+.PHONY: help setup dev lint format typecheck test smoke build prepush verify hooks-demo
 
 help: ## Show available targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  %-12s %s\n", $$1, $$2}'
@@ -36,3 +36,6 @@ build: ## Compile the sources to dist/
 prepush: typecheck smoke build ## Checks run by the pre-push git hook
 
 verify: lint typecheck test build ## Run every check
+
+hooks-demo: ## Show in a temporary clone that git hooks block bad commits (reports/hooks-demo.txt)
+	bash scripts/hooks-demo.sh
