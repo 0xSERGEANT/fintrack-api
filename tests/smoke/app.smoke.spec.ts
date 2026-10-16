@@ -1,0 +1,23 @@
+import type { NestFastifyApplication } from '@nestjs/platform-fastify';
+import { createApp } from '../../src/app.factory';
+
+describe('smoke: application', () => {
+    let app: NestFastifyApplication;
+
+    beforeAll(async () => {
+        app = await createApp({ logger: false });
+        await app.init();
+        await app.getHttpAdapter().getInstance().ready();
+    });
+
+    afterAll(async () => {
+        await app.close();
+    });
+
+    it('starts and answers GET /health with 200 and status "ok"', async () => {
+        const response = await app.inject({ method: 'GET', url: '/health' });
+
+        expect(response.statusCode).toBe(200);
+        expect(response.json<{ status: string }>()).toMatchObject({ status: 'ok' });
+    });
+});

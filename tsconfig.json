@@ -3,7 +3,7 @@
         "target": "ES2023",
         "module": "nodenext",
         "moduleResolution": "nodenext",
-        "types": ["node"],
+        "types": ["node", "jest"],
         "strict": true,
         "noUncheckedIndexedAccess": true,
         "noImplicitOverride": true,
@@ -19,5 +19,5 @@
         "rootDir": ".",
         "outDir": "dist"
     },
-    "include": ["src"]
+    "include": ["src", "tests"]
 }

@@ -2,7 +2,7 @@ SHELL := bash
 .SHELLFLAGS := -eu -o pipefail -c
 .DEFAULT_GOAL := help
 
-.PHONY: help setup dev lint format typecheck build verify
+.PHONY: help setup dev lint format typecheck test smoke build verify
 
 help: ## Show available targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  %-12s %s\n", $$1, $$2}'
@@ -24,7 +24,13 @@ format: ## Format all files with Prettier
 typecheck: ## Type-check the sources
 	pnpm exec tsc --noEmit -p tsconfig.json
 
+test: ## Run all tests
+	pnpm exec jest
+
+smoke: ## Run the smoke test (app starts, /health -> 200)
+	pnpm exec jest tests/smoke
+
 build: ## Compile the sources to dist/
 	pnpm exec nest build
 
-verify: lint typecheck build ## Run every check
+verify: lint typecheck test build ## Run every check
