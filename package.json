@@ -2,6 +2,7 @@
     "name": "fintrack-api",
     "version": "0.0.0",
     "private": true,
+    "type": "module",
     "description": "Single-user personal finance REST API",
     "license": "MIT",
     "packageManager": "pnpm@11.5.2",

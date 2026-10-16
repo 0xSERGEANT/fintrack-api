@@ -1,4 +1,4 @@
-import { createApp } from './app.factory';
+import { createApp } from './app.factory.js';
 
 const DEFAULT_PORT = 3000;
 
