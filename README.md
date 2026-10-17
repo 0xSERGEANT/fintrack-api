@@ -42,3 +42,9 @@ Every check, the tool behind it and where it runs is listed in [standards/checks
 - [ADR template](standards/adr-template.md): MADR template and rules for architecture decisions.
 - [Definition of Done](standards/definition-of-done.md): what makes a commit, a PR and a task done.
 - [Checks](standards/checks.md): every automated check and where it runs.
+
+## Tasks
+
+| Task                                      | Spec                             |
+| ----------------------------------------- | -------------------------------- |
+| #1 - Foundation and application structure | [spec.md#task-1](spec.md#task-1) |
