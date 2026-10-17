@@ -43,7 +43,7 @@ Boundary rules, enforced automatically:
 - **B4** Only `transfers` changes two accounts; no domain module, `transactions` included, imports it.
 - **B5** `common` imports no domain module; there are no import cycles.
 
-Decision: dependency-cruiser enforces the boundary rules.
+dependency-cruiser enforces these rules ([ADR 0003](adr/0003-module-boundary-enforcement.md)).
 
 ```mermaid
 graph LR
