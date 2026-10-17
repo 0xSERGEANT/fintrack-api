@@ -14,7 +14,7 @@ without reshaping the code.
 
 ### Modules and interaction
 
-Decision: NestJS on Fastify.
+Framework: NestJS on Fastify ([ADR 0001](adr/0001-nestjs-on-fastify.md)).
 
 | Module       | Responsibility                                                    |
 | ------------ | ----------------------------------------------------------------- |
