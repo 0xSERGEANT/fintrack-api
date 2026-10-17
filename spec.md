@@ -29,7 +29,7 @@ Framework: NestJS on Fastify ([ADR 0001](adr/0001-nestjs-on-fastify.md)).
 | common       | Shared kernel: Money, domain errors, problem+json, configuration. |
 | health       | Reports liveness at `/health`.                                    |
 
-Decision: a domain module is `src/modules/<name>/` with `domain/` (pure rules), `ports/` (storage
+A domain module ([ADR 0002](adr/0002-modules-with-ports.md)) is `src/modules/<name>/` with `domain/` (pure rules), `ports/` (storage
 interfaces), `<name>.service.ts`, `http/` and `index.ts` (public entry). Ports let task #2 add a
 database and task #5 extract a module into a library. A reader port (`ports/*.reader.ts`) has query
 methods only and is implemented by storage, not by another module.
