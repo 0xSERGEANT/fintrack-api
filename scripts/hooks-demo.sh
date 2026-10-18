@@ -155,18 +155,36 @@ scenario accepted 'docs: add hooks demo note' 'commit-msg: valid Conventional Co
     git commit -m "docs: add hooks demo note"
 
 # --- pre-push --------------------------------------------------------------------------------
-# The two pushes target different branches, so the second one cannot be rejected as a
-# non-fast-forward if the first one was wrongly accepted.
+# Each push targets its own branch, so a later push cannot be rejected as a non-fast-forward if
+# an earlier one was wrongly accepted.
+
+# commit_setup <message>: commits the staged change a pre-push scenario needs. It must pass
+# pre-commit and commit-msg, so that only pre-push can reject the push.
+commit_setup() {
+    if ! git commit -q -m "$1" >"$WORK/setup.log" 2>&1; then
+        cat "$WORK/setup.log"
+        echo "hooks-demo: could not commit \"$1\" needed for a pre-push scenario" >&2
+        exit 1
+    fi
+}
 
 reset_to_base
 sed -i "s/@Controller('health')/@Controller('healthz')/" src/health/health.controller.ts
-if ! git commit -q -am "refactor: rename health route" >"$WORK/route.log" 2>&1; then
-    cat "$WORK/route.log"
-    echo "hooks-demo: could not commit the broken route needed for the pre-push scenario" >&2
-    exit 1
-fi
+git add src/health/health.controller.ts
+commit_setup "refactor: rename health route"
 scenario rejected 'expected 404 to be 200' 'pre-push: smoke test fails' \
     git push demo HEAD:refs/heads/broken-smoke
+
+# Type-checks (tsconfig.json covers src and tests) and passes the smoke test, but the build
+# (tsconfig.build.json, rootDir src) cannot compile production code that imports test code.
+reset_to_base
+printf 'export const fixture = 1;\n' >tests/build-fixture.ts
+printf "import { fixture } from '../tests/build-fixture.js';\n\nexport const value = fixture;\n" \
+    >src/build-violation.ts
+git add tests/build-fixture.ts src/build-violation.ts
+commit_setup "feat: reuse test fixture"
+scenario rejected 'TS6059' 'pre-push: build fails' \
+    git push demo HEAD:refs/heads/broken-build
 
 reset_to_base
 scenario accepted 'HEAD -> main' 'pre-push: all checks pass' \
