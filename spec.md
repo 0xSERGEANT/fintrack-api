@@ -113,7 +113,8 @@ erDiagram
     }
 ```
 
-Decision: money is an integer number of minor units held as `bigint`. Decision: a transfer is its
+Money is an integer number of minor units held as `bigint`
+([ADR 0004](adr/0004-money-representation.md)). Decision: a transfer is its
 own entity, and balances are derived from movements, not stored.
 
 Invariants:
