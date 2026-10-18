@@ -114,8 +114,8 @@ erDiagram
 ```
 
 Money is an integer number of minor units held as `bigint`
-([ADR 0004](adr/0004-money-representation.md)). Decision: a transfer is its
-own entity, and balances are derived from movements, not stored.
+([ADR 0004](adr/0004-money-representation.md)). A transfer is its own entity, and balances are
+derived from movements, not stored ([ADR 0005](adr/0005-transfer-and-balance-model.md)).
 
 Invariants:
 
