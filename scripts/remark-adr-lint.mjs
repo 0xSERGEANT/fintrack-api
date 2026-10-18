@@ -11,6 +11,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { countWords, textOf } from './markdown-text.mjs';
 
 const FILE_NAME = /^(\d{4})-[a-z0-9]+(?:-[a-z0-9]+)*\.md$/;
 const SECTIONS = [
@@ -45,7 +46,7 @@ export default function remarkAdrLint() {
         checkFrontMatter(tree, dir, report);
         checkHeadings(tree, number, report);
         checkOptions(tree, report);
-        const words = countWords(tree);
+        const words = countWords(tree.children);
         if (words > MAX_WORDS) {
             report('ADR-2', `${words} words, the limit is ${MAX_WORDS} (one page)`);
         }
@@ -155,29 +156,4 @@ function sectionNodes(tree, heading) {
     const rest = tree.children.slice(start + 1);
     const end = rest.findIndex((node) => node.type === 'heading' && node.depth <= 2);
     return end === -1 ? rest : rest.slice(0, end);
-}
-
-function textOf(node) {
-    if ('value' in node && (node.type === 'text' || node.type === 'inlineCode')) {
-        return node.value;
-    }
-    return (node.children ?? [])
-        .map((child) => textOf(child))
-        .join(node.type === 'list' ? ' ' : '');
-}
-
-/** Same measure as the spec format: tokens with a letter or digit, code and front matter excluded. */
-function countWords(tree) {
-    const text = tree.children
-        .filter((node) => node.type !== 'yaml' && node.type !== 'code')
-        .map((node) => blockText(node))
-        .join(' ');
-    return text.split(/\s+/).filter((token) => /[\p{L}\p{N}]/u.test(token)).length;
-}
-
-function blockText(node) {
-    if ('value' in node && (node.type === 'text' || node.type === 'inlineCode')) {
-        return node.value;
-    }
-    return (node.children ?? []).map((child) => blockText(child)).join(' ');
 }
