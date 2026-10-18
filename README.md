@@ -43,6 +43,19 @@ Every check, the tool behind it and where it runs is listed in [standards/checks
 - [Definition of Done](standards/definition-of-done.md): what makes a commit, a PR and a task done.
 - [Checks](standards/checks.md): every automated check and where it runs.
 
+## Architecture decisions
+
+Decisions are recorded as ADRs in `adr/`, made from the [ADR template](standards/adr-template.md).
+
+| ADR                                             | Decision                                                      |
+| ----------------------------------------------- | ------------------------------------------------------------- |
+| [0001](adr/0001-nestjs-on-fastify.md)           | NestJS on Fastify as the application framework                |
+| [0002](adr/0002-modules-with-ports.md)          | Domain modules with ports and a single public `index.ts`      |
+| [0003](adr/0003-module-boundary-enforcement.md) | dependency-cruiser enforces the module boundaries of the spec |
+| [0004](adr/0004-money-representation.md)        | Money as integer minor units in `bigint`                      |
+| [0005](adr/0005-transfer-and-balance-model.md)  | Transfer as its own entity; balances derived from movements   |
+| [0006](adr/0006-es-modules.md)                  | Native ES modules                                             |
+
 ## Tasks
 
 | Task                                      | Spec                             |
