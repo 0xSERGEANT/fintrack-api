@@ -18,32 +18,30 @@ Framework: NestJS on Fastify ([ADR 0001](adr/0001-nestjs-on-fastify.md)).
 
 | Module       | Responsibility                                                    |
 | ------------ | ----------------------------------------------------------------- |
-| auth         | Signs the user in; issues and verifies JWT access tokens.         |
-| users        | Owns the single user and the argon2 password hash.                |
-| accounts     | Owns accounts (name, currency, archived) and reports balances.    |
-| categories   | Owns income and expense categories.                               |
+| auth         | Sign-in; issues and verifies JWT access tokens.                   |
+| users        | The single user and its argon2 password hash.                     |
+| accounts     | Accounts (name, currency, archived) and their balances.           |
+| categories   | Income and expense categories.                                    |
 | transactions | Records income and expenses on one account.                       |
 | transfers    | Moves money between two own accounts.                             |
-| budgets      | Owns monthly limits per expense category and compares spending.   |
-| statements   | Builds an account statement for a period.                         |
+| budgets      | Monthly limits per expense category against spending.             |
+| statements   | Account statement for a period.                                   |
 | common       | Shared kernel: Money, domain errors, problem+json, configuration. |
-| health       | Reports liveness at `/health`.                                    |
+| health       | Liveness at `/health`.                                            |
 
 A domain module ([ADR 0002](adr/0002-modules-with-ports.md)) is `src/modules/<name>/` with `domain/` (pure rules), `ports/` (storage
 interfaces), `<name>.service.ts`, `http/` and `index.ts` (public entry). Ports let task #2 add a
-database and task #5 extract a module into a library. A reader port (`ports/*.reader.ts`) has query
-methods only and is implemented by storage, not by another module.
+database and task #5 extract a module into a library. Reader ports (`ports/*.reader.ts`) only
+query and are implemented by storage, not by other modules.
 
-Boundary rules, enforced automatically:
+Boundary rules, enforced by dependency-cruiser ([ADR 0003](adr/0003-module-boundary-enforcement.md)):
 
 - **B1** A module imports another module only through its `index.ts`.
 - **B2** `domain/` does not depend on NestJS.
-- **B3** `budgets` and `statements` only read: they import no domain module and read foreign data
-  through their own reader ports.
+- **B3** `budgets` and `statements` only read: they import no domain module; foreign data comes
+  through their reader ports.
 - **B4** Only `transfers` changes two accounts; no domain module, `transactions` included, imports it.
 - **B5** `common` imports no domain module; there are no import cycles.
-
-dependency-cruiser enforces these rules ([ADR 0003](adr/0003-module-boundary-enforcement.md)).
 
 ```mermaid
 graph LR
@@ -60,7 +58,7 @@ graph LR
     statements -. reader port .-> transfers
 ```
 
-Solid: import. Dashed: read through the reader's own port. Every module may import `common`.
+Solid: import; dashed: read through the reader's port. Every module may import `common`.
 
 ### Data and relations
 
@@ -113,13 +111,12 @@ erDiagram
     }
 ```
 
-Money is an integer number of minor units held as `bigint`
-([ADR 0004](adr/0004-money-representation.md)). A transfer is its own entity, and balances are
-derived from movements, not stored ([ADR 0005](adr/0005-transfer-and-balance-model.md)).
+Money: integer minor units in `bigint` ([ADR 0004](adr/0004-money-representation.md)). Transfers
+are their own entity; balances derive from movements ([ADR 0005](adr/0005-transfer-and-balance-model.md)).
 
 Invariants:
 
-- Amounts are integer minor units of the account currency (ISO 4217), > 0.
+- Amounts are in the account currency (ISO 4217) and > 0.
 - A transaction takes its kind from its category and its currency from its account.
 - A transfer joins two different own accounts in one currency.
 - A budget is for an expense category; one per category and month (`YYYY-MM`).
@@ -130,15 +127,33 @@ Invariants:
 1. **Expense.** Check the account is active and the category is an expense; insert a transaction.
    Atomic: one insert.
 2. **Transfer.** Check both accounts are active, different, one currency; insert a transfer.
-   Atomic: one insert changes both balances, as balances derive from it.
+   Atomic: one insert changes both derived balances.
 3. **Monthly budget.** Spending sums the category's expenses with `occurredAt` in
    `[month start, next month start)` UTC; transfers are not expenses. Read-only.
 4. **Statement.** Opening = movements before the period; list the period's movements; closing =
    opening + movements = balance at the period end. Atomic: one consistent read.
 5. **Archiving an account.** Check the balance is zero; set `archivedAt`. Atomic: check and update
-   in one transaction, so no movement slips in between.
+   in one transaction.
 
 ### Out of scope
 
-Database, Prisma, Docker, CI, `/version`, integration tests, endpoint behaviour (domain endpoints
-answer 501), multiple users, currency conversion.
+Database, Docker, CI, `/version`, integration tests, domain endpoint behaviour (they answer 501),
+multiple users, currency conversion.
+
+### Acceptance criteria
+
+- **T1-AC-1** `make verify` passes on a clean clone after `make setup`.
+  Verified by: make target `make verify`
+- **T1-AC-2** Hooks reject a commit with a formatting or ESLint violation and a non-Conventional
+  message; pre-push rejects a push whose smoke test or build fails.
+  Verified by: make target `make hooks-demo`
+- **T1-AC-3** dependency-cruiser checks rules B1-B5 with 0 violations, and each rule fails on a
+  deliberate violation.
+  Verified by: make targets `make deps` and `make deps-demo`
+- **T1-AC-4** Every module of the spec exists with `index.ts` and `ports/`; no other module exists.
+  Verified by: test `T1-AC-4`
+- **T1-AC-5** The app starts only with a valid config; `/health` answers 200; domain endpoints
+  answer 501 as `application/problem+json`; OpenAPI is served at `/docs`.
+  Verified by: test `T1-AC-5`
+- **T1-AC-6** Money operations lose no precision.
+  Verified by: test `T1-AC-6`
