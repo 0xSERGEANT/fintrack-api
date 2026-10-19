@@ -1,12 +1,13 @@
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../../src/app.factory.js';
+import { loadConfig } from '../../src/common/index.js';
 
 describe('smoke: application', () => {
     let app: NestFastifyApplication;
 
     beforeAll(async () => {
-        app = await createApp({ logger: false });
+        app = await createApp(loadConfig({ NODE_ENV: 'test' }), { logger: false });
         await app.init();
         await app.getHttpAdapter().getInstance().ready();
     });

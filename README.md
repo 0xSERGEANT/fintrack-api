@@ -13,6 +13,9 @@ Prerequisites:
 - pnpm, pinned in `package.json` (`packageManager`); enable it with `corepack enable pnpm`.
 - GNU Make and Bash. On Windows, run `make` from Git Bash.
 
+Configuration comes from environment variables, validated at startup; defaults suit local
+development. To change them, copy [.env.example](.env.example) to `.env`.
+
 `make setup` also installs the git hooks (Husky): pre-commit checks formatting, ESLint, shell
 scripts and Markdown links of staged files, commit-msg enforces Conventional Commits, and pre-push runs
 `make prepush`.
