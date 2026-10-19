@@ -7,7 +7,7 @@ describe('smoke: application', () => {
     let app: NestFastifyApplication;
 
     beforeAll(async () => {
-        app = await createApp(loadConfig({ NODE_ENV: 'test' }), { logger: false });
+        app = await createApp(loadConfig({ NODE_ENV: 'test', LOG_LEVEL: 'silent' }));
         await app.init();
         await app.getHttpAdapter().getInstance().ready();
     });

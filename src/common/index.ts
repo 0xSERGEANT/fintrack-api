@@ -1,4 +1,4 @@
-export { type AppConfig, ConfigError, loadConfig } from './config/config.js';
+export { type AppConfig, ConfigError, loadConfig, type LogLevel } from './config/config.js';
 export { APP_CONFIG, ConfigModule } from './config/config.module.js';
 export {
     ConflictError,
@@ -9,3 +9,4 @@ export {
 } from './domain/errors.js';
 export { MAX_MINOR, MIN_MINOR, Money, type MoneyJson } from './domain/money.js';
 export { type ProblemDetails, ProblemDetailsFilter } from './http/problem-details.filter.js';
+export { loggingModule, REDACTED_PATHS } from './logging/logging.js';
