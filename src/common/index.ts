@@ -9,4 +9,6 @@ export {
 } from './domain/errors.js';
 export { MAX_MINOR, MIN_MINOR, Money, type MoneyJson } from './domain/money.js';
 export { type ProblemDetails, ProblemDetailsFilter } from './http/problem-details.filter.js';
+export { applySecurity } from './http/security.js';
+export { THROTTLER_GUARD, throttlingModule } from './http/throttling.js';
 export { loggingModule, REDACTED_PATHS } from './logging/logging.js';

@@ -5,6 +5,8 @@ import {
     ConfigModule,
     loggingModule,
     ProblemDetailsFilter,
+    THROTTLER_GUARD,
+    throttlingModule,
 } from './common/index.js';
 import { HealthModule } from './health/index.js';
 
@@ -13,8 +15,13 @@ export class AppModule {
     static register(config: AppConfig): DynamicModule {
         return {
             module: AppModule,
-            imports: [ConfigModule.forRoot(config), loggingModule(config), HealthModule],
-            providers: [{ provide: APP_FILTER, useClass: ProblemDetailsFilter }],
+            imports: [
+                ConfigModule.forRoot(config),
+                loggingModule(config),
+                throttlingModule(config),
+                HealthModule,
+            ],
+            providers: [{ provide: APP_FILTER, useClass: ProblemDetailsFilter }, THROTTLER_GUARD],
         };
     }
 }
