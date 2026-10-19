@@ -7,6 +7,7 @@ import {
     ProblemDetailsFilter,
     THROTTLER_GUARD,
     throttlingModule,
+    ZOD_VALIDATION_PIPE,
 } from './common/index.js';
 import { HealthModule } from './health/index.js';
 
@@ -21,7 +22,11 @@ export class AppModule {
                 throttlingModule(config),
                 HealthModule,
             ],
-            providers: [{ provide: APP_FILTER, useClass: ProblemDetailsFilter }, THROTTLER_GUARD],
+            providers: [
+                { provide: APP_FILTER, useClass: ProblemDetailsFilter },
+                THROTTLER_GUARD,
+                ZOD_VALIDATION_PIPE,
+            ],
         };
     }
 }

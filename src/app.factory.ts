@@ -4,7 +4,7 @@ import { NestFactory } from '@nestjs/core';
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify';
 import { Logger } from 'nestjs-pino';
 import { AppModule } from './app.module.js';
-import { type AppConfig, applySecurity } from './common/index.js';
+import { type AppConfig, applySecurity, setupDocs } from './common/index.js';
 
 /**
  * Builds the application without listening, so tests can use it through Fastify inject.
@@ -24,6 +24,7 @@ export async function createApp(
     );
     app.useLogger(app.get(Logger));
     await applySecurity(app, config);
+    setupDocs(app);
     app.enableShutdownHooks();
     return app;
 }

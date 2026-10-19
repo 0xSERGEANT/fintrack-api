@@ -8,6 +8,8 @@ import {
     Logger,
 } from '@nestjs/common';
 import type { FastifyReply, FastifyRequest } from 'fastify';
+import { ZodValidationException } from 'nestjs-zod';
+import { ZodError } from 'zod';
 import { DomainError, type DomainErrorKind } from '../domain/errors.js';
 
 /** RFC 9457 problem details. */
@@ -17,6 +19,8 @@ export interface ProblemDetails {
     readonly status: number;
     readonly detail: string;
     readonly instance: string;
+    /** Extension member: one entry per invalid field of a request that failed validation. */
+    readonly errors?: readonly { readonly path: string; readonly message: string }[];
 }
 
 const STATUS_BY_KIND: Record<DomainErrorKind, HttpStatus> = {
@@ -27,7 +31,8 @@ const STATUS_BY_KIND: Record<DomainErrorKind, HttpStatus> = {
 
 /**
  * Answers every error as `application/problem+json`: domain errors by their kind, HTTP exceptions
- * by their status, anything else as 500 without internal details.
+ * by their status, validation errors with the invalid fields, anything else (500 included) as
+ * 500 without internal details.
  */
 @Catch()
 export class ProblemDetailsFilter implements ExceptionFilter {
@@ -59,7 +64,25 @@ export class ProblemDetailsFilter implements ExceptionFilter {
                 instance,
             };
         }
-        if (exception instanceof HttpException) {
+        if (exception instanceof ZodValidationException) {
+            const status = HttpStatus.BAD_REQUEST;
+            const error = exception.getZodError();
+            return {
+                type: 'urn:fintrack:problem:validation_failed',
+                title: titleOf(status),
+                status,
+                detail: 'The request does not match its schema',
+                instance,
+                errors:
+                    error instanceof ZodError
+                        ? error.issues.map((issue) => ({
+                              path: issue.path.map(String).join('.'),
+                              message: issue.message,
+                          }))
+                        : [],
+            };
+        }
+        if (exception instanceof HttpException && exception.getStatus() !== 500) {
             const status = exception.getStatus();
             return {
                 type: 'about:blank',

@@ -3,3 +3,4 @@ dist/
 coverage/
 reports/
 pnpm-lock.yaml
+pnpm-workspace.yaml
