@@ -1,0 +1,6 @@
+/**
+ * The kernel of common without NestJS: what domain/ code may import (spec B1, B2). Everything here
+ * is plain TypeScript; src/common/index.ts re-exports it next to the Nest infrastructure.
+ */
+export { ConflictError, InvalidInputError, NotFoundError } from './errors.js';
+export { MAX_MINOR, MIN_MINOR, Money, type MoneyJson } from './money.js';

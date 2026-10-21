@@ -1,6 +1,13 @@
 export { type AppConfig, ConfigError, loadConfig } from './config/config.js';
-export { ConflictError, InvalidInputError, NotFoundError } from './domain/errors.js';
-export { MAX_MINOR, MIN_MINOR, Money, type MoneyJson } from './domain/money.js';
+export {
+    ConflictError,
+    InvalidInputError,
+    MAX_MINOR,
+    MIN_MINOR,
+    Money,
+    type MoneyJson,
+    NotFoundError,
+} from './domain/index.js';
 export { notImplemented, SpecifiedNotImplemented } from './http/not-implemented.js';
 export { type ProblemDetails, ProblemDetailsFilter } from './http/problem-details.filter.js';
 export { setupDocs } from './http/docs.js';

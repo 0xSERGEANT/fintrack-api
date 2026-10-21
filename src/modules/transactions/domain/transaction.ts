@@ -1,4 +1,4 @@
-import type { Money } from '../../../common/index.js';
+import type { Money } from '../../../common/domain/index.js';
 
 /**
  * Income or an expense on one account. Its kind comes from its category and its currency from its

@@ -1,4 +1,4 @@
-import type { Money } from '../../../common/index.js';
+import type { Money } from '../../../common/domain/index.js';
 
 /** One change of an account's balance: a transaction or one side of a transfer. */
 export interface Movement {

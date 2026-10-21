@@ -1,4 +1,4 @@
-import type { Money } from '../../../common/index.js';
+import type { Money } from '../../../common/domain/index.js';
 
 /** A spending limit for one expense category in one calendar month (UTC). */
 export interface Budget {

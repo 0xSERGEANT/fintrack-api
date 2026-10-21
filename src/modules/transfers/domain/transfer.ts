@@ -1,4 +1,4 @@
-import type { Money } from '../../../common/index.js';
+import type { Money } from '../../../common/domain/index.js';
 
 /**
  * Money moved between two different own accounts in one currency. One transfer changes both
