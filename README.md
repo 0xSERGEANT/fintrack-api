@@ -39,7 +39,7 @@ Every check, the tool behind it and where it runs is listed in [standards/checks
 | ----------------- | ------------------------------------------------------------------------------------------------------------- |
 | `make help`       | Show available targets (the default)                                                                          |
 | `make setup`      | Install dependencies from the lockfile and the git hooks                                                      |
-| `make dev`        | Start the API in watch mode                                                                                   |
+| `make dev`        | Start the API in watch mode with `NODE_ENV=development`                                                       |
 | `make lint`       | Check formatting, ESLint, shell scripts and Markdown links                                                    |
 | `make format`     | Format all files with Prettier                                                                                |
 | `make typecheck`  | Type-check the sources                                                                                        |

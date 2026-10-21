@@ -7,7 +7,8 @@ const ORIGIN = /^https?:\/\/[^/\s]+$/;
 
 /** Environment variables the application reads; `.env.example` documents each of them. */
 const envSchema = z.object({
-    NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+    // A safe default: development-only packages, such as pino-pretty, load only when asked for.
+    NODE_ENV: z.enum(['development', 'test', 'production']).default('production'),
     HOST: z.string().min(1).default('0.0.0.0'),
     PORT: z.coerce.number().int().min(1).max(65535).default(3000),
     LOG_LEVEL: z.enum(LOG_LEVELS).default('info'),

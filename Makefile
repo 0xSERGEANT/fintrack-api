@@ -10,8 +10,8 @@ help: ## Show available targets
 setup: ## Install dependencies from the lockfile and the git hooks
 	pnpm install --frozen-lockfile
 
-dev: ## Start the API in watch mode
-	pnpm exec nest start --watch
+dev: ## Start the API in watch mode (NODE_ENV=development unless set)
+	NODE_ENV=$${NODE_ENV:-development} pnpm exec nest start --watch
 
 lint: ## Check formatting (Prettier), code (ESLint), shell scripts (ShellCheck) and Markdown links (remark)
 	pnpm exec prettier --check .
