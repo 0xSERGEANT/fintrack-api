@@ -2,7 +2,7 @@ SHELL := bash
 .SHELLFLAGS := -eu -o pipefail -c
 .DEFAULT_GOAL := help
 
-.PHONY: help setup dev lint format typecheck test smoke build prepush verify hooks-demo
+.PHONY: help setup dev lint format typecheck test smoke unit build prepush verify hooks-demo
 
 help: ## Show available targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  %-12s %s\n", $$1, $$2}'
@@ -29,13 +29,16 @@ typecheck: ## Type-check the sources
 test: ## Run all tests
 	pnpm exec vitest run
 
-smoke: ## Run the smoke test (app starts, /health -> 200)
+smoke: ## Run the smoke tests (app starts, endpoints answer as specified)
 	pnpm exec vitest run tests/smoke
+
+unit: ## Run the unit tests (Money, log redaction)
+	pnpm exec vitest run tests/unit
 
 build: ## Compile the sources to dist/
 	pnpm exec nest build
 
-prepush: typecheck smoke build ## Checks run by the pre-push git hook
+prepush: typecheck smoke unit build ## Checks run by the pre-push git hook
 
 verify: lint typecheck test build ## Run every check
 

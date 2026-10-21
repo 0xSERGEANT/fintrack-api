@@ -44,9 +44,10 @@ Every check, the tool behind it and where it runs is listed in [standards/checks
 | `make format`     | Format all files with Prettier                                                                                |
 | `make typecheck`  | Type-check the sources                                                                                        |
 | `make test`       | Run all tests                                                                                                 |
-| `make smoke`      | Run the smoke test (app starts, `/health` returns 200)                                                        |
+| `make unit`       | Run the unit tests (Money, log redaction)                                                                     |
+| `make smoke`      | Run the smoke tests (app starts, endpoints answer as specified)                                               |
 | `make build`      | Compile the sources to `dist/`                                                                                |
-| `make prepush`    | Type-check, smoke test and build (run by the pre-push hook)                                                   |
+| `make prepush`    | Type-check, smoke and unit tests, build (run by the pre-push hook)                                            |
 | `make verify`     | Run every check                                                                                               |
 | `make hooks-demo` | Show in a temporary clone that the git hooks block bad commits and pushes; result in `reports/hooks-demo.txt` |
 
