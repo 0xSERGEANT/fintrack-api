@@ -6,8 +6,14 @@
         // exports are for the storage adapters of task #2 and the library of task #5, so an export
         // that nothing imports yet is not dead code. Files behind index.ts are still checked.
         "src/modules/*/index.ts",
+        // Run as `node scripts/report.mjs` by `make report`; knip does not read the Makefile.
+        "scripts/report.mjs",
     ],
     "project": ["src/**/*.ts", "tests/**/*.ts", "scripts/**/*.mjs"],
+    "ignoreBinaries": [
+        // GNU Make is a system prerequisite listed in README.md, not an npm package.
+        "make",
+    ],
     "ignoreDependencies": [
         // Run as `nest build` and `nest start` from the Makefile, which knip does not read.
         "@nestjs/cli",

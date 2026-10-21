@@ -1,11 +1,17 @@
 import js from '@eslint/js';
 import prettier from 'eslint-config-prettier';
 import { defineConfig, globalIgnores } from 'eslint/config';
+import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default defineConfig(
     globalIgnores(['ai/', 'dist/', 'coverage/', 'reports/']),
     js.configs.recommended,
+    {
+        // Scripts run directly by Node, so Node's globals (process, console) are defined.
+        files: ['scripts/**/*.mjs'],
+        languageOptions: { globals: globals.node },
+    },
     {
         files: ['**/*.ts'],
         extends: [tseslint.configs.strictTypeChecked, tseslint.configs.stylisticTypeChecked],

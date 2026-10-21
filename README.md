@@ -53,6 +53,7 @@ Every check, the tool behind it and where it runs is listed in [standards/checks
 | `make verify`     | Run every check                                                                                               |
 | `make hooks-demo` | Show in a temporary clone that the git hooks block bad commits and pushes; result in `reports/hooks-demo.txt` |
 | `make deps-demo`  | Break each module boundary rule once and show the check fails; result in `reports/deps-demo.txt`              |
+| `make report T=N` | Write the section of task N in `report.md` from fresh runs of every check                                     |
 
 ## Standards
 

@@ -2,7 +2,7 @@ SHELL := bash
 .SHELLFLAGS := -eu -o pipefail -c
 .DEFAULT_GOAL := help
 
-.PHONY: help setup dev lint format typecheck deps knip test smoke unit build prepush verify hooks-demo deps-demo
+.PHONY: help setup dev lint format typecheck deps knip test smoke unit build prepush verify hooks-demo deps-demo report
 
 help: ## Show available targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  %-12s %s\n", $$1, $$2}'
@@ -32,8 +32,11 @@ deps: ## Check the module boundaries of the spec (dependency-cruiser)
 knip: ## Find unused files, exports and dependencies (knip)
 	pnpm exec knip --no-progress
 
+# Extra Vitest flags; `make report` adds a JSON reporter to count the tests.
+VITEST_FLAGS ?=
+
 test: ## Run all tests
-	pnpm exec vitest run
+	pnpm exec vitest run $(VITEST_FLAGS)
 
 smoke: ## Run the smoke tests (app starts, endpoints answer as specified)
 	pnpm exec vitest run tests/smoke
@@ -53,3 +56,7 @@ hooks-demo: ## Show in a temporary clone that git hooks block bad commits (repor
 
 deps-demo: ## Break each module boundary rule once and show the check fails (reports/deps-demo.txt)
 	bash scripts/deps-demo.sh
+
+report: ## Write the section of task T in report.md (make report T=1)
+	@test -n "$(T)" || { echo "usage: make report T=<task number>" >&2; exit 2; }
+	node scripts/report.mjs $(T)
