@@ -2,7 +2,7 @@ SHELL := bash
 .SHELLFLAGS := -eu -o pipefail -c
 .DEFAULT_GOAL := help
 
-.PHONY: help setup dev lint format typecheck test smoke unit build prepush verify hooks-demo
+.PHONY: help setup dev lint format typecheck deps knip test smoke unit build prepush verify hooks-demo deps-demo
 
 help: ## Show available targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  %-12s %s\n", $$1, $$2}'
@@ -26,21 +26,30 @@ format: ## Format all files with Prettier
 typecheck: ## Type-check the sources
 	pnpm exec tsc --noEmit -p tsconfig.json
 
+deps: ## Check the module boundaries of the spec (dependency-cruiser)
+	pnpm exec depcruise src --config .dependency-cruiser.cjs --output-type err-long
+
+knip: ## Find unused files, exports and dependencies (knip)
+	pnpm exec knip --no-progress
+
 test: ## Run all tests
 	pnpm exec vitest run
 
 smoke: ## Run the smoke tests (app starts, endpoints answer as specified)
 	pnpm exec vitest run tests/smoke
 
-unit: ## Run the unit tests (Money, log redaction)
+unit: ## Run the unit tests (Money, problem+json errors, log redaction)
 	pnpm exec vitest run tests/unit
 
 build: ## Compile the sources to dist/
 	pnpm exec nest build
 
-prepush: typecheck smoke unit build ## Checks run by the pre-push git hook
+prepush: typecheck smoke unit deps build ## Checks run by the pre-push git hook
 
-verify: lint typecheck test build ## Run every check
+verify: lint typecheck deps knip test build ## Run every check
 
 hooks-demo: ## Show in a temporary clone that git hooks block bad commits (reports/hooks-demo.txt)
 	bash scripts/hooks-demo.sh
+
+deps-demo: ## Break each module boundary rule once and show the check fails (reports/deps-demo.txt)
+	bash scripts/deps-demo.sh

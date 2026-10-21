@@ -1,0 +1,80 @@
+/**
+ * Module boundaries of spec.md#task-1 ("Modules and interaction", rules B1-B5), enforced as
+ * required by ADR 0003. Every rule is an error; `make deps-demo` breaks each one on purpose to show
+ * that it fires. A unit is a domain module (src/modules/<name>/), src/common or src/health.
+ */
+
+/** A unit and its public entry. */
+const UNIT = '^src/(modules/[^/]+|common|health)/';
+const UNIT_INDEX = '^src/(modules/[^/]+|common|health)/index\\.ts$';
+
+/** @type {import('dependency-cruiser').IConfiguration} */
+module.exports = {
+    forbidden: [
+        {
+            // spec B1: a module imports another module only through its index.ts.
+            name: 'B1-import-through-index',
+            severity: 'error',
+            comment: 'spec.md#task-1 B1: a module imports another module only through its index.ts',
+            from: { path: UNIT },
+            to: { path: UNIT, pathNot: ['^src/$1/', UNIT_INDEX] },
+        },
+        {
+            // spec B1, for the application root (main.ts, app.module.ts, app.factory.ts).
+            name: 'B1-root-imports-through-index',
+            severity: 'error',
+            comment:
+                'spec.md#task-1 B1: the application root imports modules only through index.ts',
+            from: { path: '^src/[^/]+\\.ts$' },
+            to: { path: UNIT, pathNot: UNIT_INDEX },
+        },
+        {
+            // spec B2: domain/ does not depend on NestJS.
+            name: 'B2-domain-without-nestjs',
+            severity: 'error',
+            comment: 'spec.md#task-1 B2: domain/ does not depend on NestJS',
+            from: { path: '^src/(modules/[^/]+|common)/domain/' },
+            to: { path: '(^|/)node_modules/(@nestjs/|nestjs-)' },
+        },
+        {
+            // spec B3: budgets and statements only read; they import no other domain module.
+            name: 'B3-readers-import-no-domain-module',
+            severity: 'error',
+            comment:
+                'spec.md#task-1 B3: budgets and statements import no domain module; foreign data comes through their reader ports',
+            from: { path: '^src/modules/(budgets|statements)/' },
+            to: { path: '^src/modules/', pathNot: '^src/modules/$1/' },
+        },
+        {
+            // spec B4: only transfers changes two accounts; no domain module imports it.
+            name: 'B4-nobody-imports-transfers',
+            severity: 'error',
+            comment:
+                'spec.md#task-1 B4: no domain module, transactions included, imports transfers',
+            from: { path: '^src/modules/', pathNot: '^src/modules/transfers/' },
+            to: { path: '^src/modules/transfers/' },
+        },
+        {
+            // spec B5: common imports no domain module.
+            name: 'B5-common-independent',
+            severity: 'error',
+            comment: 'spec.md#task-1 B5: common imports no domain module',
+            from: { path: '^src/common/' },
+            to: { path: '^src/modules/' },
+        },
+        {
+            // spec B5: there are no import cycles.
+            name: 'B5-no-circular',
+            severity: 'error',
+            comment: 'spec.md#task-1 B5: there are no import cycles',
+            from: {},
+            to: { circular: true },
+        },
+    ],
+    options: {
+        doNotFollow: { path: 'node_modules' },
+        // Type-only imports count too: a boundary is about what a module knows, not what runs.
+        tsPreCompilationDeps: true,
+        tsConfig: { fileName: 'tsconfig.json' },
+    },
+};

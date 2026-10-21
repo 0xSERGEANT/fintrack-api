@@ -43,13 +43,16 @@ Every check, the tool behind it and where it runs is listed in [standards/checks
 | `make lint`       | Check formatting, ESLint, shell scripts and Markdown links                                                    |
 | `make format`     | Format all files with Prettier                                                                                |
 | `make typecheck`  | Type-check the sources                                                                                        |
+| `make deps`       | Check the module boundaries of the spec (dependency-cruiser)                                                  |
+| `make knip`       | Find unused files, exports and dependencies                                                                   |
 | `make test`       | Run all tests                                                                                                 |
-| `make unit`       | Run the unit tests (Money, log redaction)                                                                     |
+| `make unit`       | Run the unit tests (Money, problem+json errors, log redaction)                                                |
 | `make smoke`      | Run the smoke tests (app starts, endpoints answer as specified)                                               |
 | `make build`      | Compile the sources to `dist/`                                                                                |
-| `make prepush`    | Type-check, smoke and unit tests, build (run by the pre-push hook)                                            |
+| `make prepush`    | Type-check, smoke and unit tests, module boundaries, build (run by the pre-push hook)                         |
 | `make verify`     | Run every check                                                                                               |
 | `make hooks-demo` | Show in a temporary clone that the git hooks block bad commits and pushes; result in `reports/hooks-demo.txt` |
+| `make deps-demo`  | Break each module boundary rule once and show the check fails; result in `reports/deps-demo.txt`              |
 
 ## Standards
 
