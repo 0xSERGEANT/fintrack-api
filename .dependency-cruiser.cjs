@@ -1,5 +1,5 @@
 /**
- * Module boundaries of spec.md#task-1 ("Modules and interaction", rules B1-B5), enforced as
+ * Module boundaries of spec.md#task-1 ("Modules and interaction", rules B1-B6), enforced as
  * required by ADR 0003. Every rule is an error; `make deps-demo` breaks each one on purpose to show
  * that it fires. A unit is a domain module (src/modules/<name>/), src/common or src/health.
  * common has two public entries: index.ts, and domain/index.ts for its kernel without NestJS.
@@ -8,6 +8,31 @@
 /** A unit and its public entries. */
 const UNIT = '^src/(modules/[^/]+|common|health)/';
 const UNIT_INDEX = '^src/((modules/[^/]+|common|health)/index|common/domain/index)\\.ts$';
+
+/**
+ * spec B6 (T1-STRUCT-2): the solid edges of the dependency graph in spec.md#task-1, as an
+ * allow-list. budgets and statements have no edges and are checked by B3; nothing may import
+ * transfers, which B4 checks; B6 leaves both cases out so that a violation breaks one rule only.
+ */
+const EDGES = {
+    accounts: [],
+    auth: ['users'],
+    categories: [],
+    transactions: ['accounts', 'categories'],
+    transfers: ['accounts'],
+    users: [],
+};
+
+const edgeRules = Object.entries(EDGES).map(([module, targets]) => ({
+    name: `B6-${module}-imports-only-its-edges`,
+    severity: 'error',
+    comment: `spec.md#task-1 B6: ${module} imports ${targets.length > 0 ? targets.join(' and ') : 'no other domain module'}`,
+    from: { path: `^src/modules/${module}/` },
+    to: {
+        path: '^src/modules/',
+        pathNot: `^src/modules/(${[module, ...targets, 'transfers'].join('|')})/`,
+    },
+}));
 
 /** @type {import('dependency-cruiser').IConfiguration} */
 module.exports = {
@@ -72,6 +97,7 @@ module.exports = {
             from: {},
             to: { circular: true },
         },
+        ...edgeRules,
     ],
     options: {
         doNotFollow: { path: 'node_modules' },

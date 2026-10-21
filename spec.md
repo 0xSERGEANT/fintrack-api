@@ -9,8 +9,8 @@ Sections follow the [spec format](standards/spec-format.md).
 ### What and why
 
 A single-user personal finance API: accounts, categories, income and expenses, transfers, monthly
-budgets and statements. Task #1 fixes modules, data and data flows, so later tasks add behaviour
-without reshaping the code.
+budgets and statements. Task #1 fixes modules, data and data flows, so later tasks add behaviour,
+not reshape code.
 
 ### Modules and interaction
 
@@ -22,15 +22,15 @@ Framework: NestJS on Fastify ([ADR 0001](adr/0001-nestjs-on-fastify.md)).
 | users        | The single user and its argon2 password hash.                     |
 | accounts     | Accounts (name, currency, archived) and balances.                 |
 | categories   | Income and expense categories.                                    |
-| transactions | Records income and expenses on one account.                       |
+| transactions | Income and expenses on one account.                               |
 | transfers    | Moves money between two own accounts.                             |
-| budgets      | Monthly limits per expense category against spending.             |
+| budgets      | Monthly expense limits per category.                              |
 | statements   | Account statement for a period.                                   |
 | common       | Shared kernel: Money, domain errors, problem+json, configuration. |
 | health       | Liveness at `/health`.                                            |
 
 A domain module ([ADR 0002](adr/0002-modules-with-ports.md)) is `src/modules/<name>/` with `domain/` (pure rules), `ports/` (storage
-interfaces), `<name>.service.ts`, `http/` and `index.ts` (public entry). Ports let task #2 add a
+interfaces), `<name>.service.ts`, `http/` and `index.ts`. Ports let task #2 add a
 database and task #5 extract a module into a library. Reader ports (`ports/*.reader.ts`) only
 query; storage implements them.
 
@@ -39,10 +39,11 @@ Boundary rules, enforced by dependency-cruiser ([ADR 0003](adr/0003-module-bound
 - **B1** A module imports another module only through its `index.ts`; `common` also through its
   NestJS-free kernel `common/domain/index.ts`.
 - **B2** `domain/` does not reach NestJS, even transitively.
-- **B3** `budgets` and `statements` only read: they import no domain module; foreign data comes
-  through their reader ports.
+- **B3** `budgets` and `statements` only read: they import no domain module and use their reader
+  ports.
 - **B4** Only `transfers` changes two accounts; no domain module imports it.
 - **B5** `common` imports no domain module; there are no import cycles.
+- **B6** A domain module imports only modules on its solid edges in the graph.
 
 ```mermaid
 graph LR
@@ -120,7 +121,7 @@ Invariants:
 - Amounts are in the account currency (ISO 4217) and > 0.
 - A transaction's kind comes from its category, its currency from its account.
 - A transfer joins two different own accounts in one currency.
-- A budget is for an expense category; one per category and month (`YYYY-MM`).
+- A budget is for an expense category; one per month (`YYYY-MM`).
 - An archived account takes no new movements; its history stays.
 
 ### Data updates by scenario
@@ -131,15 +132,15 @@ Invariants:
    Atomic: one insert changes both derived balances.
 3. **Monthly budget.** Spending sums the category's expenses with `occurredAt` in
    `[month start, next month start)` UTC; transfers are not expenses. Read-only.
-4. **Statement.** Opening = movements before the period; list the period's movements; closing =
-   opening + movements = balance at the period end. Atomic: one consistent read.
-5. **Archiving an account.** Check the balance is zero; set `archivedAt`. Atomic: check and update
-   in one transaction.
+4. **Statement.** Opening = movements before the period; then the period's movements; closing =
+   opening + movements = balance at period end. Atomic: one consistent read.
+5. **Archiving an account.** Check the balance is zero; set `archivedAt`. Atomic: one
+   transaction.
 
 ### Out of scope
 
 Database, Docker, CI, `/version`, integration tests, domain endpoint behaviour (501),
-multiple users, currency conversion.
+currency conversion.
 
 ### Acceptance criteria
 
@@ -149,9 +150,9 @@ multiple users, currency conversion.
   message; pre-push rejects a push whose smoke test or build fails.
   Verified by: make target `make hooks-demo`
 - **T1-AC-3-rev2** ~~dependency-cruiser checks rules B1-B5 with 0 violations, and each rule fails
-  on a deliberate violation.~~ dependency-cruiser finds 0 violations of B1-B5, B2 checked
+  on a deliberate violation.~~ dependency-cruiser finds 0 violations of B1-B6, B2 checked
   transitively; each rule fails on a deliberate violation, B2 also via a non-domain file
-  ([audit](audit.md#task-1), T1-STRUCT-1).
+  ([audit](audit.md#task-1), T1-STRUCT-1, T1-STRUCT-2).
   Verified by: make targets `make deps` and `make deps-demo`
 - **T1-AC-4** Every module of the spec exists with `index.ts` and `ports/`; no other module exists.
   Verified by: test `T1-AC-4`

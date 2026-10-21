@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Shows that every module boundary rule fires (spec.md#task-1 B1-B5, ADR 0003).
+# Shows that every module boundary rule fires (spec.md#task-1 B1-B6, ADR 0003).
 #
 # The check must pass on the current code first. Then, one rule at a time, the script adds a file
 # that breaks that rule, runs the check, and passes only if the check fails with exactly that
@@ -121,6 +121,11 @@ add src/modules/accounts/zz-deps-demo-b.ts \
     "import { a } from './zz-deps-demo-a.js';
 export const b = (): unknown => a;"
 scenario B5-no-circular 'B5: two accounts files import each other'
+
+add src/modules/categories/zz-deps-demo.ts \
+    "import { AccountsModule } from '../accounts/index.js';
+export const demo = AccountsModule;"
+scenario B6-categories-imports-only-its-edges 'B6: categories imports accounts, an edge the graph does not have'
 
 log ""
 log "result: $((total - failures))/$total scenarios behaved as expected"
