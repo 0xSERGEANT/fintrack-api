@@ -1,11 +1,9 @@
 {
     "$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
+    // Exceptions name one file or one export, each with a reason; no globs over src/ (checks.md,
+    // T1-AI-CUT-1). An export that is public on purpose carries the JSDoc tag @public instead.
     "entry": [
         "src/main.ts",
-        // Each domain module's index.ts is its public API (ADR 0002): the ports and domain types it
-        // exports are for the storage adapters of task #2 and the library of task #5, so an export
-        // that nothing imports yet is not dead code. Files behind index.ts are still checked.
-        "src/modules/*/index.ts",
         // Run as `node scripts/report.mjs` by `make report`; knip does not read the Makefile.
         "scripts/report.mjs",
     ],
