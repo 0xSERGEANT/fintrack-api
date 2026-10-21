@@ -5,6 +5,17 @@ accounts, categories, income and expense transactions, transfers between the use
 monthly per-category budgets and period statements, and it is developed spec-first: the specification
 and acceptance criteria come before the code, and the code is then verified against the specification.
 
+## Quick start
+
+```bash
+make setup
+make dev
+```
+
+The API listens on <http://localhost:3000>: `/health` answers 200, and the OpenAPI reference is
+at <http://localhost:3000/docs> (JSON at `/docs-json`). In task #1 the domain endpoints validate
+their input and answer 501.
+
 ## Development
 
 Prerequisites:

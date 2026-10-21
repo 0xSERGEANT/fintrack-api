@@ -12,7 +12,11 @@ import {
 import { HealthModule } from './health/index.js';
 import { AccountsModule } from './modules/accounts/index.js';
 import { AuthModule } from './modules/auth/index.js';
+import { BudgetsModule } from './modules/budgets/index.js';
 import { CategoriesModule } from './modules/categories/index.js';
+import { StatementsModule } from './modules/statements/index.js';
+import { TransactionsModule } from './modules/transactions/index.js';
+import { TransfersModule } from './modules/transfers/index.js';
 import { UsersModule } from './modules/users/index.js';
 
 @Module({})
@@ -29,6 +33,10 @@ export class AppModule {
                 UsersModule,
                 AccountsModule,
                 CategoriesModule,
+                TransactionsModule,
+                TransfersModule,
+                BudgetsModule,
+                StatementsModule,
             ],
             providers: [
                 { provide: APP_FILTER, useClass: ProblemDetailsFilter },
