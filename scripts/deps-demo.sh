@@ -91,6 +91,14 @@ add src/modules/accounts/domain/zz-deps-demo.ts \
 export const demo = Injectable;"
 scenario B2-domain-without-nestjs 'B2: accounts domain/ imports NestJS'
 
+add src/modules/accounts/zz-deps-demo-helper.ts \
+    "import { Injectable } from '@nestjs/common';
+export const helper = Injectable;"
+add src/modules/accounts/domain/zz-deps-demo.ts \
+    "import { helper } from '../zz-deps-demo-helper.js';
+export const demo = helper;"
+scenario B2-domain-without-nestjs 'B2: accounts domain/ reaches NestJS through a non-domain file'
+
 add src/modules/budgets/zz-deps-demo.ts \
     "import { CategoriesModule } from '../categories/index.js';
 export const demo = CategoriesModule;"

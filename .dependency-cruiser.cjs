@@ -2,11 +2,12 @@
  * Module boundaries of spec.md#task-1 ("Modules and interaction", rules B1-B5), enforced as
  * required by ADR 0003. Every rule is an error; `make deps-demo` breaks each one on purpose to show
  * that it fires. A unit is a domain module (src/modules/<name>/), src/common or src/health.
+ * common has two public entries: index.ts, and domain/index.ts for its kernel without NestJS.
  */
 
-/** A unit and its public entry. */
+/** A unit and its public entries. */
 const UNIT = '^src/(modules/[^/]+|common|health)/';
-const UNIT_INDEX = '^src/(modules/[^/]+|common|health)/index\\.ts$';
+const UNIT_INDEX = '^src/((modules/[^/]+|common|health)/index|common/domain/index)\\.ts$';
 
 /** @type {import('dependency-cruiser').IConfiguration} */
 module.exports = {
@@ -29,12 +30,13 @@ module.exports = {
             to: { path: UNIT, pathNot: UNIT_INDEX },
         },
         {
-            // spec B2: domain/ does not depend on NestJS.
+            // spec B2: domain/ does not reach NestJS, even transitively (T1-STRUCT-1): a domain file
+            // importing a barrel that re-exports Nest code breaks it as much as a direct import.
             name: 'B2-domain-without-nestjs',
             severity: 'error',
-            comment: 'spec.md#task-1 B2: domain/ does not depend on NestJS',
+            comment: 'spec.md#task-1 B2: domain/ does not reach NestJS, even transitively',
             from: { path: '^src/(modules/[^/]+|common)/domain/' },
-            to: { path: '(^|/)node_modules/(@nestjs/|nestjs-)' },
+            to: { path: '(^|/)node_modules/(@nestjs/|nestjs-)', reachable: true },
         },
         {
             // spec B3: budgets and statements only read; they import no other domain module.

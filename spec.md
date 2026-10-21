@@ -18,9 +18,9 @@ Framework: NestJS on Fastify ([ADR 0001](adr/0001-nestjs-on-fastify.md)).
 
 | Module       | Responsibility                                                    |
 | ------------ | ----------------------------------------------------------------- |
-| auth         | Sign-in; issues and verifies JWT access tokens.                   |
+| auth         | Sign-in and JWT access tokens.                                    |
 | users        | The single user and its argon2 password hash.                     |
-| accounts     | Accounts (name, currency, archived) and their balances.           |
+| accounts     | Accounts (name, currency, archived) and balances.                 |
 | categories   | Income and expense categories.                                    |
 | transactions | Records income and expenses on one account.                       |
 | transfers    | Moves money between two own accounts.                             |
@@ -32,15 +32,16 @@ Framework: NestJS on Fastify ([ADR 0001](adr/0001-nestjs-on-fastify.md)).
 A domain module ([ADR 0002](adr/0002-modules-with-ports.md)) is `src/modules/<name>/` with `domain/` (pure rules), `ports/` (storage
 interfaces), `<name>.service.ts`, `http/` and `index.ts` (public entry). Ports let task #2 add a
 database and task #5 extract a module into a library. Reader ports (`ports/*.reader.ts`) only
-query and are implemented by storage, not by other modules.
+query; storage implements them.
 
 Boundary rules, enforced by dependency-cruiser ([ADR 0003](adr/0003-module-boundary-enforcement.md)):
 
-- **B1** A module imports another module only through its `index.ts`.
-- **B2** `domain/` does not depend on NestJS.
+- **B1** A module imports another module only through its `index.ts`; `common` also through its
+  NestJS-free kernel `common/domain/index.ts`.
+- **B2** `domain/` does not reach NestJS, even transitively.
 - **B3** `budgets` and `statements` only read: they import no domain module; foreign data comes
   through their reader ports.
-- **B4** Only `transfers` changes two accounts; no domain module, `transactions` included, imports it.
+- **B4** Only `transfers` changes two accounts; no domain module imports it.
 - **B5** `common` imports no domain module; there are no import cycles.
 
 ```mermaid
@@ -117,14 +118,14 @@ are their own entity; balances derive from movements ([ADR 0005](adr/0005-transf
 Invariants:
 
 - Amounts are in the account currency (ISO 4217) and > 0.
-- A transaction takes its kind from its category and its currency from its account.
+- A transaction's kind comes from its category, its currency from its account.
 - A transfer joins two different own accounts in one currency.
 - A budget is for an expense category; one per category and month (`YYYY-MM`).
 - An archived account takes no new movements; its history stays.
 
 ### Data updates by scenario
 
-1. **Expense.** Check the account is active and the category is an expense; insert a transaction.
+1. **Expense.** Check the account is active and the category an expense; insert a transaction.
    Atomic: one insert.
 2. **Transfer.** Check both accounts are active, different, one currency; insert a transfer.
    Atomic: one insert changes both derived balances.
@@ -137,7 +138,7 @@ Invariants:
 
 ### Out of scope
 
-Database, Docker, CI, `/version`, integration tests, domain endpoint behaviour (they answer 501),
+Database, Docker, CI, `/version`, integration tests, domain endpoint behaviour (501),
 multiple users, currency conversion.
 
 ### Acceptance criteria
@@ -147,8 +148,10 @@ multiple users, currency conversion.
 - **T1-AC-2** Hooks reject a commit with a formatting or ESLint violation and a non-Conventional
   message; pre-push rejects a push whose smoke test or build fails.
   Verified by: make target `make hooks-demo`
-- **T1-AC-3** dependency-cruiser checks rules B1-B5 with 0 violations, and each rule fails on a
-  deliberate violation.
+- **T1-AC-3-rev2** ~~dependency-cruiser checks rules B1-B5 with 0 violations, and each rule fails
+  on a deliberate violation.~~ dependency-cruiser finds 0 violations of B1-B5, B2 checked
+  transitively; each rule fails on a deliberate violation, B2 also via a non-domain file
+  ([audit](audit.md#task-1), T1-STRUCT-1).
   Verified by: make targets `make deps` and `make deps-demo`
 - **T1-AC-4** Every module of the spec exists with `index.ts` and `ports/`; no other module exists.
   Verified by: test `T1-AC-4`
