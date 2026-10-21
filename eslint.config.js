@@ -18,6 +18,11 @@ export default defineConfig(
         rules: {
             // NestJS modules are empty classes configured entirely through the @Module decorator.
             '@typescript-eslint/no-extraneous-class': ['error', { allowWithDecorator: true }],
+            // A controller takes its validated DTO even when it does not use it yet: validation
+            // must still run, and the DTO documents the endpoint (task #1 endpoints answer 501).
+            // Only arguments named `_name` may stay unused; unused variables, imports and other
+            // arguments are still errors.
+            '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
         },
     },
     // Must stay last: turns off stylistic rules that conflict with Prettier.

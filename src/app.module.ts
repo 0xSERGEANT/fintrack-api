@@ -10,6 +10,10 @@ import {
     ZOD_VALIDATION_PIPE,
 } from './common/index.js';
 import { HealthModule } from './health/index.js';
+import { AccountsModule } from './modules/accounts/index.js';
+import { AuthModule } from './modules/auth/index.js';
+import { CategoriesModule } from './modules/categories/index.js';
+import { UsersModule } from './modules/users/index.js';
 
 @Module({})
 export class AppModule {
@@ -21,6 +25,10 @@ export class AppModule {
                 loggingModule(config),
                 throttlingModule(config),
                 HealthModule,
+                AuthModule,
+                UsersModule,
+                AccountsModule,
+                CategoriesModule,
             ],
             providers: [
                 { provide: APP_FILTER, useClass: ProblemDetailsFilter },
