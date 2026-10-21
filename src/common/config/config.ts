@@ -27,7 +27,7 @@ const envSchema = z.object({
     THROTTLE_TTL_MS: z.coerce.number().int().min(1000).default(60_000),
 });
 
-export type LogLevel = (typeof LOG_LEVELS)[number];
+type LogLevel = (typeof LOG_LEVELS)[number];
 
 export interface AppConfig {
     readonly nodeEnv: 'development' | 'test' | 'production';

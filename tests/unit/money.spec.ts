@@ -1,6 +1,12 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { InvalidInputError, MAX_MINOR, MIN_MINOR, Money } from '../../src/common/index.js';
+import {
+    InvalidInputError,
+    MAX_MINOR,
+    MIN_MINOR,
+    Money,
+    type MoneyJson,
+} from '../../src/common/index.js';
 
 /** The domain error code a call throws, `null` if it does not throw, `'other'` for any other error. */
 function errorCode(call: () => unknown): string | null {
@@ -107,11 +113,7 @@ describe('T1-AC-6 Money', () => {
         it('keeps every digit of the largest amounts through JSON', () => {
             const json = JSON.stringify(uah(MAX_MINOR));
             expect(json).toContain('"9223372036854775807"');
-            expect(
-                Money.fromJSON(
-                    JSON.parse(json) as { amountMinor: string; currency: string },
-                ).equals(uah(MAX_MINOR)),
-            ).toBe(true);
+            expect(Money.fromJSON(JSON.parse(json) as MoneyJson).equals(uah(MAX_MINOR))).toBe(true);
         });
 
         it('round-trips any amount in range through toJSON and fromJSON', () => {
