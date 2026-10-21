@@ -1,7 +1,42 @@
 import { Writable } from 'node:stream';
+import { type Params, PARAMS_PROVIDER_TOKEN } from 'nestjs-pino';
 import { pino } from 'pino';
 import { describe, expect, it } from 'vitest';
-import { REDACTED_PATHS } from '../../src/common/index.js';
+import { loadConfig, loggingModule, REDACTED_PATHS } from '../../src/common/index.js';
+
+/** The options `loggingModule` hands to nestjs-pino for the given environment. */
+function pinoParams(env: Record<string, string>): Params {
+    const providers = loggingModule(loadConfig(env)).providers ?? [];
+    const params = providers.find(
+        (provider) => typeof provider === 'object' && provider.provide === PARAMS_PROVIDER_TOKEN,
+    );
+    if (!params || !('useValue' in params)) {
+        throw new Error('loggingModule registers no nestjs-pino params');
+    }
+    return params.useValue as Params;
+}
+
+/** The transport target pino would load, if any. */
+function transportTarget(params: Params): unknown {
+    const options = params.pinoHttp;
+    return options && typeof options === 'object' && 'transport' in options
+        ? (options.transport as { target?: unknown } | undefined)?.target
+        : undefined;
+}
+
+describe('logging: development-only packages load only in development (T1-STRUCT-3)', () => {
+    it('uses pino-pretty, a devDependency, when NODE_ENV is development', () => {
+        expect(transportTarget(pinoParams({ NODE_ENV: 'development' }))).toBe('pino-pretty');
+    });
+
+    it.each([
+        ['nothing is set', {}],
+        ['NODE_ENV is production', { NODE_ENV: 'production' }],
+        ['NODE_ENV is test', { NODE_ENV: 'test' }],
+    ])('loads no transport when %s', (_case, env) => {
+        expect(transportTarget(pinoParams(env))).toBeUndefined();
+    });
+});
 
 /** Logs `object` with the application's redaction and returns the line pino wrote. */
 function logLine(object: object): string {

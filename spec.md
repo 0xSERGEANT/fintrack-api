@@ -8,8 +8,8 @@ Sections follow the [spec format](standards/spec-format.md).
 
 ### What and why
 
-A single-user personal finance API: accounts, categories, income and expenses, transfers, monthly
-budgets and statements. Task #1 fixes modules, data and data flows, so later tasks add behaviour,
+A single-user finance API: accounts, categories, income, expenses, transfers, monthly budgets,
+statements. Task #1 fixes modules, data and data flows, so later tasks add behaviour,
 not reshape code.
 
 ### Modules and interaction
@@ -25,13 +25,16 @@ Framework: NestJS on Fastify ([ADR 0001](adr/0001-nestjs-on-fastify.md)).
 | transactions | Income and expenses on one account.                               |
 | transfers    | Moves money between two own accounts.                             |
 | budgets      | Monthly expense limits per category.                              |
-| statements   | Account statement for a period.                                   |
+| statements   | Statements for a period.                                          |
 | common       | Shared kernel: Money, domain errors, problem+json, configuration. |
 | health       | Liveness at `/health`.                                            |
 
+Configuration: `NODE_ENV` defaults to `production`; development-only packages load only in
+`development` ([audit](audit.md#task-1), T1-STRUCT-3).
+
 A domain module ([ADR 0002](adr/0002-modules-with-ports.md)) is `src/modules/<name>/` with `domain/` (pure rules), `ports/` (storage
 interfaces), `<name>.service.ts`, `http/` and `index.ts`. Ports let task #2 add a
-database and task #5 extract a module into a library. Reader ports (`ports/*.reader.ts`) only
+database and task #5 extract a library. Reader ports (`ports/*.reader.ts`) only
 query; storage implements them.
 
 Boundary rules, enforced by dependency-cruiser ([ADR 0003](adr/0003-module-boundary-enforcement.md)):
@@ -42,7 +45,7 @@ Boundary rules, enforced by dependency-cruiser ([ADR 0003](adr/0003-module-bound
 - **B3** `budgets` and `statements` only read: they import no domain module and use their reader
   ports.
 - **B4** Only `transfers` changes two accounts; no domain module imports it.
-- **B5** `common` imports no domain module; there are no import cycles.
+- **B5** `common` imports no domain module; no import cycles.
 - **B6** A domain module imports only modules on its solid edges in the graph.
 
 ```mermaid
@@ -60,7 +63,7 @@ graph LR
     statements -. reader port .-> transfers
 ```
 
-Solid: import; dashed: read through the reader's port. Every module may import `common`.
+Solid: import; dashed: read through a reader port; any module may import `common`.
 
 ### Data and relations
 
@@ -122,13 +125,13 @@ Invariants:
 - A transaction's kind comes from its category, its currency from its account.
 - A transfer joins two different own accounts in one currency.
 - A budget is for an expense category; one per month (`YYYY-MM`).
-- An archived account takes no new movements; its history stays.
+- An archived account takes no new movements but keeps history.
 
 ### Data updates by scenario
 
-1. **Expense.** Check the account is active and the category an expense; insert a transaction.
+1. **Expense.** Check the account is active, the category an expense; insert a transaction.
    Atomic: one insert.
-2. **Transfer.** Check both accounts are active, different, one currency; insert a transfer.
+2. **Transfer.** Check both accounts: active, different, one currency; insert a transfer.
    Atomic: one insert changes both derived balances.
 3. **Monthly budget.** Spending sums the category's expenses with `occurredAt` in
    `[month start, next month start)` UTC; transfers are not expenses. Read-only.

@@ -55,9 +55,9 @@ describe('T1-AC-5 application', () => {
             );
         });
 
-        it('starts with defaults when nothing is set', () => {
+        it('starts with defaults when nothing is set, production among them (T1-STRUCT-3)', () => {
             expect(loadConfig({})).toMatchObject({
-                nodeEnv: 'development',
+                nodeEnv: 'production',
                 host: '0.0.0.0',
                 port: 3000,
             });
