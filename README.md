@@ -79,6 +79,6 @@ Decisions are recorded as ADRs in `adr/`, made from the [ADR template](standards
 
 ## Tasks
 
-| Task                                      | Spec                             |
-| ----------------------------------------- | -------------------------------- |
-| #1 - Foundation and application structure | [spec.md#task-1](spec.md#task-1) |
+| Task                                      | Spec                             | Report                               |
+| ----------------------------------------- | -------------------------------- | ------------------------------------ |
+| #1 - Foundation and application structure | [spec.md#task-1](spec.md#task-1) | [report.md#task-1](report.md#task-1) |
