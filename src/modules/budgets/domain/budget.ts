@@ -8,9 +8,3 @@ export interface Budget {
     readonly month: string;
     readonly limit: Money;
 }
-
-/** A budget next to what was spent: the sum of the category's expenses in the month, transfers excluded. */
-export interface BudgetUsage {
-    readonly budget: Budget;
-    readonly spent: Money;
-}
