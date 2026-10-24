@@ -23,7 +23,7 @@ Framework: NestJS on Fastify ([ADR 0001](adr/0001-nestjs-on-fastify.md)).
 | accounts     | Accounts (name, currency, archived) and balances.                 |
 | categories   | Income and expense categories.                                    |
 | transactions | Income and expenses on one account.                               |
-| transfers    | Moves money between two own accounts.                             |
+| transfers    | Money between own accounts.                                       |
 | budgets      | Monthly expense limits per category.                              |
 | statements   | Statements for a period.                                          |
 | common       | Shared kernel: Money, domain errors, problem+json, configuration. |
@@ -34,8 +34,7 @@ Configuration: `NODE_ENV` defaults to `production`; development-only packages lo
 
 A domain module ([ADR 0002](adr/0002-modules-with-ports.md)) is `src/modules/<name>/` with `domain/` (pure rules), `ports/` (storage
 interfaces), `<name>.service.ts`, `http/` and `index.ts`. Ports let task #2 add a
-database and task #5 extract a library. Reader ports (`ports/*.reader.ts`) only
-query; storage implements them.
+database and task #5 extract a library.
 
 Boundary rules, enforced by dependency-cruiser ([ADR 0003](adr/0003-module-boundary-enforcement.md)):
 
@@ -44,9 +43,9 @@ Boundary rules, enforced by dependency-cruiser ([ADR 0003](adr/0003-module-bound
 - **B2** `domain/` does not reach NestJS, even transitively.
 - **B3** `budgets` and `statements` only read: they import no domain module and use their reader
   ports.
-- **B4** Only `transfers` changes two accounts; no domain module imports it.
+- **B4** No domain module imports `transfers`; only it writes two accounts (reviewed).
 - **B5** `common` imports no domain module; no import cycles.
-- **B6** A domain module imports only modules on its solid edges in the graph.
+- **B6** A domain module imports only modules on its solid graph edges.
 
 ```mermaid
 graph LR
@@ -133,16 +132,16 @@ Invariants:
    Atomic: one insert.
 2. **Transfer.** Check both accounts: active, different, one currency; insert a transfer.
    Atomic: one insert changes both derived balances.
-3. **Monthly budget.** Spending sums the category's expenses with `occurredAt` in
-   `[month start, next month start)` UTC; transfers are not expenses. Read-only.
-4. **Statement.** Opening = movements before the period; then the period's movements; closing =
-   opening + movements = balance at period end. Atomic: one consistent read.
+3. **Monthly budget.** Spending sums the category's expenses in `[month start, next month start)`
+   UTC; transfers are not expenses. Read-only.
+4. **Statement.** Opening = movements before the period; closing = opening + the period's
+   movements = balance at period end. Atomic: one consistent read.
 5. **Archiving an account.** Check the balance is zero; set `archivedAt`. Atomic: one
    transaction.
 
 ### Out of scope
 
-Database, Docker, CI, `/version`, integration tests, domain endpoint behaviour (501),
+Database, Docker, CI, `/version`, integration tests, endpoint behaviour (501),
 currency conversion.
 
 ### Acceptance criteria
@@ -164,3 +163,6 @@ currency conversion.
   Verified by: test `T1-AC-5`
 - **T1-AC-6** Money operations lose no precision.
   Verified by: test `T1-AC-6`
+- **T1-AC-7** Reader ports (`ports/*.reader.ts`) declare query methods only
+  ([audit](audit.md#task-1), T1-AI-CUT-2).
+  Verified by: test `T1-AC-7`
