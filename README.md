@@ -4,3 +4,81 @@ fintrack-api is a single-user personal finance REST API built with NestJS and Fa
 accounts, categories, income and expense transactions, transfers between the user's own accounts,
 monthly per-category budgets and period statements, and it is developed spec-first: the specification
 and acceptance criteria come before the code, and the code is then verified against the specification.
+
+## Quick start
+
+```bash
+make setup
+make dev
+```
+
+The API listens on <http://localhost:3000>: `/health` answers 200, and the OpenAPI reference is
+at <http://localhost:3000/docs> (JSON at `/docs-json`). In task #1 the domain endpoints validate
+their input and answer 501.
+
+## Development
+
+Prerequisites:
+
+- Node.js 24 or newer.
+- pnpm, pinned in `package.json` (`packageManager`); enable it with `corepack enable pnpm`.
+- GNU Make and Bash. On Windows, run `make` from Git Bash.
+
+Configuration comes from environment variables, validated at startup; defaults suit local
+development. To change them, copy [.env.example](.env.example) to `.env`.
+
+`make setup` also installs the git hooks (Husky): pre-commit checks formatting, ESLint, shell
+scripts and Markdown links of staged files, commit-msg enforces Conventional Commits, and pre-push runs
+`make prepush`.
+
+Every check, the tool behind it and where it runs is listed in [standards/checks.md](standards/checks.md).
+
+## Make targets
+
+| Target            | Description                                                                                                   |
+| ----------------- | ------------------------------------------------------------------------------------------------------------- |
+| `make help`       | Show available targets (the default)                                                                          |
+| `make setup`      | Install dependencies from the lockfile and the git hooks                                                      |
+| `make dev`        | Start the API in watch mode with `NODE_ENV=development`                                                       |
+| `make lint`       | Check formatting, ESLint, shell scripts and Markdown links                                                    |
+| `make format`     | Format all files with Prettier                                                                                |
+| `make typecheck`  | Type-check the sources                                                                                        |
+| `make deps`       | Check the module boundaries of the spec (dependency-cruiser)                                                  |
+| `make knip`       | Find unused files, exports and dependencies                                                                   |
+| `make test`       | Run all tests                                                                                                 |
+| `make unit`       | Run the unit tests (Money, problem+json errors, log redaction)                                                |
+| `make smoke`      | Run the smoke tests (app starts, endpoints answer as specified)                                               |
+| `make build`      | Compile the sources to `dist/`                                                                                |
+| `make prepush`    | Type-check, smoke and unit tests, module boundaries, build (run by the pre-push hook)                         |
+| `make verify`     | Run every check                                                                                               |
+| `make hooks-demo` | Show in a temporary clone that the git hooks block bad commits and pushes; result in `reports/hooks-demo.txt` |
+| `make deps-demo`  | Break each module boundary rule once and show the check fails; result in `reports/deps-demo.txt`              |
+| `make report T=N` | Write the section of task N in `report.md` from fresh runs of every check                                     |
+
+## Standards
+
+- [Spec format](standards/spec-format.md): how `spec.md` sections and acceptance criteria are written.
+- [ADR template](standards/adr-template.md): MADR template and rules for architecture decisions.
+- [Definition of Done](standards/definition-of-done.md): what makes a commit, a PR and a task done.
+- [Checks](standards/checks.md): every automated check and where it runs.
+
+## Architecture decisions
+
+Decisions are recorded as ADRs in `adr/`, made from the [ADR template](standards/adr-template.md).
+
+| ADR                                             | Decision                                                         |
+| ----------------------------------------------- | ---------------------------------------------------------------- |
+| [0001](adr/0001-nestjs-on-fastify.md)           | NestJS on Fastify as the application framework                   |
+| [0002](adr/0002-modules-with-ports.md)          | Domain modules with ports and a single public `index.ts`         |
+| [0003](adr/0003-module-boundary-enforcement.md) | dependency-cruiser enforces the module boundaries of the spec    |
+| [0004](adr/0004-money-representation.md)        | Money as integer minor units in `bigint`                         |
+| [0005](adr/0005-transfer-and-balance-model.md)  | Transfer as its own entity; balances derived from movements      |
+| [0006](adr/0006-es-modules.md)                  | Native ES modules                                                |
+| [0007](adr/0007-vitest-test-runner.md)          | Vitest as the test runner, instead of Jest from the course stack |
+| [0008](adr/0008-nestjs-zod-on-nestjs-12.md)     | nestjs-zod on NestJS 12 through an explicit peer override        |
+
+## Tasks
+
+| Task                                      | Spec                             | Report                               | Audit                              | Defense                                |
+| ----------------------------------------- | -------------------------------- | ------------------------------------ | ---------------------------------- | -------------------------------------- |
+| #1 - Foundation and application structure | [spec.md#task-1](spec.md#task-1) | [report.md#task-1](report.md#task-1) | [audit.md#task-1](audit.md#task-1) | [DEFENSE.md#task-1](DEFENSE.md#task-1) |

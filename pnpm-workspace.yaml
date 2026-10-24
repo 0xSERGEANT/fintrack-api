@@ -1,0 +1,11 @@
+# Dependency install scripts are blocked unless listed here.
+allowBuilds:
+  # Usage telemetry pulled in by swagger-ui-dist; it is not needed to serve the docs.
+  '@scarf/scarf': false
+
+peerDependencyRules:
+  allowedVersions:
+    # nestjs-zod 5.5.0 declares NestJS up to 11; it runs on 12 (ADR 0008). Only major 12 is
+    # allowed, so any other mismatch is still reported.
+    'nestjs-zod>@nestjs/common': '12'
+    'nestjs-zod>@nestjs/swagger': '12'

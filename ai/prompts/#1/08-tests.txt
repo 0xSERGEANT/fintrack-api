@@ -1,0 +1,8 @@
+Крок 8. Тести для #1. Інтеграційні тести, E2E і мутаційне тестування робимо в #3.
+
+- Unit-тести Money (T1-AC-6): межі значень, валюти, серіалізація.
+- Розшир smoke-тест (T1-AC-5): невалідний env, /docs-json, ендпоінт повертає 501 problem+json.
+- Назви describe починаються з ID критерію, наприклад `describe('T1-AC-6 Money', ...)`.
+- Підключи нові тести до make test, prepush і verify. Онови рядок у standards/checks.md.
+
+Коміт `test: add money unit tests & extend smoke tests`.

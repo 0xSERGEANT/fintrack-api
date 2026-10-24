@@ -1,0 +1,13 @@
+Крок 3. Решта стандартів у standards/. Кожен файл - до 1 сторінки; кожне правило має "Why" і "Verified by".
+
+- spec-format.md: spec.md у корені, по розділу на завдання з якорем task-N; розділ <= 1 сторінки;
+  обов'язкові підрозділи;
+  критерії з ID TN-AC-M, кожен із полем "Verified by: test / hook / make target";
+  критерії комітяться окремо й до коду; критерій, змінений після аудиту, позначається TN-AC-M-rev2.
+- adr-template.md: шаблон MADR (Context, Decision Drivers, Considered Options, Decision Outcome,
+  Consequences, Confirmation); ім'я файлу adr/NNNN-назва.md; прийнятий ADR не редагують, а замінюють новим.
+- definition-of-done.md: мій DoD - для коміту (hooks зелені, Conventional Commit), для PR (`make verify`
+  зелений, документи оновлені) і для завдання (spec, ADR, аудит, report, DEFENSE, ai/).
+- README.md: посилання на standards/.
+
+Коміт `docs(standards): add spec format, adr template & definition of done`.

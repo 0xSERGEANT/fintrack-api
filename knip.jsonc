@@ -1,0 +1,21 @@
+{
+    "$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
+    // Exceptions name one file or one export, each with a reason; no globs over src/ (checks.md,
+    // T1-AI-CUT-1). An export that is public on purpose carries the JSDoc tag @public instead.
+    "entry": [
+        "src/main.ts",
+        // Run as `node scripts/report.mjs` by `make report`; knip does not read the Makefile.
+        "scripts/report.mjs",
+    ],
+    "project": ["src/**/*.ts", "tests/**/*.ts", "scripts/**/*.mjs"],
+    "ignoreBinaries": [
+        // GNU Make is a system prerequisite listed in README.md, not an npm package.
+        "make",
+    ],
+    "ignoreDependencies": [
+        // Run as `nest build` and `nest start` from the Makefile, which knip does not read.
+        "@nestjs/cli",
+        // Loaded by name as the pino transport in development (src/common/logging/logging.ts).
+        "pino-pretty",
+    ],
+}

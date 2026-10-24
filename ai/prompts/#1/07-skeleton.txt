@@ -1,0 +1,12 @@
+Крок 7. Каркас застосунку строго за spec.md#task-1 та ADR. Без БД.
+
+- Конфіг через Zod: невалідний env - зрозуміла помилка на старті; .env.example.
+- Безпека та інфраструктура: nestjs-pino (без токенів і паролів у логах), helmet, cors, throttler,
+  Swagger на /docs, глобальний фільтр помилок у форматі problem+json.
+- common/: Money (за ADR 0004), доменні помилки.
+- 8 доменних модулів за ADR 0002: domain/, ports/, сервіс, http/ (контролер + Zod DTO), index.ts.
+  Ендпоінти повертають 501. Жодних фейкових даних і in-memory сховищ - це крок #2.
+- Залежності між модулями - рівно ті, що описані в spec.
+- README.md: Quick start (`make setup`, `make dev`, /docs, /health).
+
+Коміти - по шарах (config, common, модулі).
