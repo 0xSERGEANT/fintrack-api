@@ -12,9 +12,13 @@ REPORT="$ROOT/reports/deps-demo.txt"
 cd "$ROOT"
 
 added=()
+added_dirs=()
 cleanup() {
     if ((${#added[@]} > 0)); then
         rm -f "${added[@]}"
+    fi
+    if ((${#added_dirs[@]} > 0)); then
+        rmdir "${added_dirs[@]}"
     fi
 }
 trap cleanup EXIT
@@ -42,6 +46,10 @@ add() {
         echo "deps-demo: $1 already exists; remove it first" >&2
         exit 1
     fi
+    if [[ ! -d "$(dirname "$1")" ]]; then
+        mkdir "$(dirname "$1")"
+        added_dirs+=("$(dirname "$1")")
+    fi
     added+=("$1")
     printf '%s\n' "$2" >"$1"
 }
@@ -61,6 +69,7 @@ scenario() {
     log "$(grep -E '^ *error ' <<<"$output" | indent)"
     cleanup
     added=()
+    added_dirs=()
 }
 
 log "deps-demo $(date -u +%Y-%m-%dT%H:%M:%SZ), source: $(git rev-parse --short HEAD)"
@@ -85,6 +94,12 @@ add src/zz-deps-demo.ts \
     "import { AccountsService } from './modules/accounts/accounts.service.js';
 export const demo = AccountsService;"
 scenario B1-root-imports-through-index 'B1: the application root imports an accounts file other than index.ts'
+
+add src/zz-deps-demo/helper.ts "export const helper = 1;"
+add src/modules/accounts/zz-deps-demo.ts \
+    "import { helper } from '../../zz-deps-demo/helper.js';
+export const demo = helper;"
+scenario B1-import-through-index 'B1: accounts imports a file of a new src/ folder other than index.ts'
 
 add src/modules/accounts/domain/zz-deps-demo.ts \
     "import { Injectable } from '@nestjs/common';

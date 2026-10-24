@@ -8,26 +8,25 @@ Sections follow the [spec format](standards/spec-format.md).
 
 ### What and why
 
-A single-user finance API: accounts, categories, income, expenses, transfers, monthly budgets,
-statements. Task #1 fixes modules, data and data flows, so later tasks add behaviour,
+A single-user finance API. Task #1 fixes modules, data and flows, so later tasks add behaviour,
 not reshape code.
 
 ### Modules and interaction
 
 Framework: NestJS on Fastify ([ADR 0001](adr/0001-nestjs-on-fastify.md)).
 
-| Module       | Responsibility                                                    |
-| ------------ | ----------------------------------------------------------------- |
-| auth         | Sign-in and JWT access tokens.                                    |
-| users        | The single user and its argon2 password hash.                     |
-| accounts     | Accounts (name, currency, archived) and balances.                 |
-| categories   | Income and expense categories.                                    |
-| transactions | Income and expenses on one account.                               |
-| transfers    | Money between own accounts.                                       |
-| budgets      | Monthly expense limits per category.                              |
-| statements   | Statements for a period.                                          |
-| common       | Shared kernel: Money, domain errors, problem+json, configuration. |
-| health       | Liveness at `/health`.                                            |
+| Module       | Responsibility                                    |
+| ------------ | ------------------------------------------------- |
+| auth         | Sign-in and JWT access tokens.                    |
+| users        | The single user and argon2 password hash.         |
+| accounts     | Accounts (name, currency, archived) and balances. |
+| categories   | Income and expense categories.                    |
+| transactions | Income and expenses on one account.               |
+| transfers    | Money between own accounts.                       |
+| budgets      | Monthly expense limits per category.              |
+| statements   | Statements for a period.                          |
+| common       | Money, errors, problem+json, configuration.       |
+| health       | Liveness at `/health`.                            |
 
 Configuration: `NODE_ENV` defaults to `production`; development-only packages load only in
 `development` ([audit](audit.md#task-1), T1-STRUCT-3).
@@ -38,11 +37,10 @@ database and task #5 extract a library.
 
 Boundary rules, enforced by dependency-cruiser ([ADR 0003](adr/0003-module-boundary-enforcement.md)):
 
-- **B1** A module imports another module only through its `index.ts`; `common` also through its
-  NestJS-free kernel `common/domain/index.ts`.
+- **B1** Folders `src/modules/<name>/` and other `src/<name>/` are modules, imported only via
+  their `index.ts`; `common` also via `common/domain/index.ts`.
 - **B2** `domain/` does not reach NestJS, even transitively.
-- **B3** `budgets` and `statements` only read: they import no domain module and use their reader
-  ports.
+- **B3** `budgets` and `statements` import no domain module; they read through reader ports.
 - **B4** No domain module imports `transfers`; only it writes two accounts (reviewed).
 - **B5** `common` imports no domain module; no import cycles.
 - **B6** A domain module imports only modules on its solid graph edges.
@@ -135,7 +133,7 @@ Invariants:
 3. **Monthly budget.** Spending sums the category's expenses in `[month start, next month start)`
    UTC; transfers are not expenses. Read-only.
 4. **Statement.** Opening = movements before the period; closing = opening + the period's
-   movements = balance at period end. Atomic: one consistent read.
+   movements. Atomic: one consistent read.
 5. **Archiving an account.** Check the balance is zero; set `archivedAt`. Atomic: one
    transaction.
 
@@ -156,7 +154,10 @@ currency conversion.
   transitively; each rule fails on a deliberate violation, B2 also via a non-domain file
   ([audit](audit.md#task-1), T1-STRUCT-1, T1-STRUCT-2).
   Verified by: make targets `make deps` and `make deps-demo`
-- **T1-AC-4** Every module of the spec exists with `index.ts` and `ports/`; no other module exists.
+- **T1-AC-4-rev2** ~~Every module of the spec exists with `index.ts` and `ports/`; no other module
+  exists.~~ `src/` holds only root files, `common/`, `health/` and `modules/` with the spec's
+  domain modules; each has `index.ts`, domain modules also `ports/`
+  ([audit](audit.md#task-1), T1-AI-CUT-3).
   Verified by: test `T1-AC-4`
 - **T1-AC-5** The app starts only with a valid config; `/health` answers 200; domain endpoints
   answer 501 as `application/problem+json`; OpenAPI is served at `/docs`.

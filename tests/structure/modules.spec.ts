@@ -3,7 +3,8 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const ROOT = path.resolve(import.meta.dirname, '../..');
-const MODULES_DIR = path.join(ROOT, 'src/modules');
+const SRC_DIR = path.join(ROOT, 'src');
+const MODULES_DIR = path.join(SRC_DIR, 'modules');
 const SHARED = ['common', 'health'];
 
 /** Module names from the table in spec.md#task-1, "Modules and interaction". */
@@ -35,6 +36,15 @@ describe('T1-AC-4 module structure', () => {
         expect(domainModules.length).toBeGreaterThan(0);
     });
 
+    it('holds in src only root files, modules and the shared modules of the spec', () => {
+        const entries = readdirSync(SRC_DIR);
+        const folders = entries.filter((name) => isDirectory(path.join(SRC_DIR, name)));
+        expect([...folders].sort()).toEqual(['modules', ...SHARED].sort());
+        expect(entries.filter((name) => !folders.includes(name) && !name.endsWith('.ts'))).toEqual(
+            [],
+        );
+    });
+
     it('has exactly the domain modules of the spec in src/modules', () => {
         const inCode = readdirSync(MODULES_DIR).filter((name) =>
             isDirectory(path.join(MODULES_DIR, name)),
@@ -52,6 +62,6 @@ describe('T1-AC-4 module structure', () => {
     });
 
     it.each(SHARED)('%s exists with index.ts', (name) => {
-        expect(existsSync(path.join(ROOT, 'src', name, 'index.ts'))).toBe(true);
+        expect(existsSync(path.join(SRC_DIR, name, 'index.ts'))).toBe(true);
     });
 });

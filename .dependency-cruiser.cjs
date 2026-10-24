@@ -1,13 +1,14 @@
 /**
  * Module boundaries of spec.md#task-1 ("Modules and interaction", rules B1-B6), enforced as
  * required by ADR 0003. Every rule is an error; `make deps-demo` breaks each one on purpose to show
- * that it fires. A unit is a domain module (src/modules/<name>/), src/common or src/health.
- * common has two public entries: index.ts, and domain/index.ts for its kernel without NestJS.
+ * that it fires. A unit is a domain module (src/modules/<name>/) or any other folder of src/, so a
+ * new folder such as src/shared/ is a unit too (T1-AI-CUT-3). common has two public entries:
+ * index.ts, and domain/index.ts for its kernel without NestJS.
  */
 
 /** A unit and its public entries. */
-const UNIT = '^src/(modules/[^/]+|common|health)/';
-const UNIT_INDEX = '^src/((modules/[^/]+|common|health)/index|common/domain/index)\\.ts$';
+const UNIT = '^src/(modules/[^/]+|(?!modules/)[^/]+)/';
+const UNIT_INDEX = '^src/((modules/[^/]+|(?!modules/)[^/]+)/index|common/domain/index)\\.ts$';
 
 /**
  * spec B6 (T1-STRUCT-2): the solid edges of the dependency graph in spec.md#task-1, as an
