@@ -5,16 +5,15 @@ import { describe, expect, it } from 'vitest';
 const ROOT = path.resolve(import.meta.dirname, '../..');
 const SRC_DIR = path.join(ROOT, 'src');
 const MODULES_DIR = path.join(SRC_DIR, 'modules');
-const SHARED = ['common', 'health'];
+/** Folders of src/ that are not domain modules, named in docs/#1/spec.md. */
+const SHARED_TASK_1 = ['common', 'health'];
 
-/** Module names from the table in docs/#1/spec.md, "Modules and interaction". */
-function specModules(): string[] {
-    const spec = readFileSync(path.join(ROOT, 'docs/#1/spec.md'), 'utf8');
-    const section = spec.slice(spec.indexOf('## Modules and interaction'));
-    const table = section.slice(
-        section.indexOf('| Module'),
-        section.indexOf('\n\n', section.indexOf('| Module')),
-    );
+/** Module names from the first table under `heading` of a spec: "Module" is its first column. */
+function specModules(spec: string, heading: string): string[] {
+    const text = readFileSync(path.join(ROOT, spec), 'utf8');
+    const section = text.slice(text.indexOf(heading));
+    const start = section.indexOf('| Module');
+    const table = section.slice(start, section.indexOf('\n\n', start));
     return table
         .split('\n')
         .slice(2)
@@ -27,13 +26,17 @@ const isDirectory = (target: string): boolean =>
 const hasTypeScript = (dir: string): boolean =>
     isDirectory(dir) && readdirSync(dir).some((file) => file.endsWith('.ts'));
 
-const fromSpec = specModules();
-const domainModules = fromSpec.filter((name) => !SHARED.includes(name));
+const fromTask1 = specModules('docs/#1/spec.md', '## Modules and interaction');
+const domainModules = fromTask1.filter((name) => !SHARED_TASK_1.includes(name));
+/** Folders of src/ that docs/#2/spec.md adds next to common and health. */
+const fromTask2 = specModules('docs/#2/spec.md', '## Adapters and boundaries');
+const SHARED = [...SHARED_TASK_1, ...fromTask2];
 
 describe('T1-AC-4 module structure', () => {
-    it('reads the module list from the spec', () => {
-        expect(fromSpec).toEqual(expect.arrayContaining(SHARED));
+    it('reads the module lists from the specs of task 1 and task 2', () => {
+        expect(fromTask1).toEqual(expect.arrayContaining(SHARED_TASK_1));
         expect(domainModules.length).toBeGreaterThan(0);
+        expect(fromTask2.length).toBeGreaterThan(0);
     });
 
     it('holds in src only root files, modules and the shared modules of the spec', () => {

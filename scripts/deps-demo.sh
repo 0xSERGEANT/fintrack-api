@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Shows that every module boundary rule fires (docs/#1/spec.md B1-B6, ADR 0003).
+# Shows that every module boundary rule fires (docs/#1/spec.md B1-B6, docs/#2/spec.md B7-B9, ADR 0003).
 #
 # The check must pass on the current code first. Then, one rule at a time, the script adds a file
 # that breaks that rule, runs the check, and passes only if the check fails with exactly that
@@ -46,10 +46,17 @@ add() {
         echo "deps-demo: $1 already exists; remove it first" >&2
         exit 1
     fi
-    if [[ ! -d "$(dirname "$1")" ]]; then
-        mkdir "$(dirname "$1")"
-        added_dirs+=("$(dirname "$1")")
-    fi
+    # Folders that do not exist yet are created and removed again, deepest first.
+    local dir missing=()
+    dir="$(dirname "$1")"
+    while [[ ! -d "$dir" ]]; do
+        missing=("$dir" "${missing[@]}")
+        dir="$(dirname "$dir")"
+    done
+    for dir in "${missing[@]}"; do
+        mkdir "$dir"
+        added_dirs=("$dir" "${added_dirs[@]}")
+    done
     added+=("$1")
     printf '%s\n' "$2" >"$1"
 }
@@ -141,6 +148,24 @@ add src/modules/categories/zz-deps-demo.ts \
     "import { AccountsModule } from '../accounts/index.js';
 export const demo = AccountsModule;"
 scenario B6-categories-imports-only-its-edges 'B6: categories imports accounts, an edge the graph does not have'
+
+# B7: no ORM is installed yet, so the import is unresolved; the rule matches the module name.
+add src/modules/accounts/zz-deps-demo.ts     "import { PrismaClient } from '@prisma/client';
+export const demo = PrismaClient;"
+scenario B7-orm-only-in-postgres-adapters 'B7: accounts imports the ORM outside adapters/postgres/'
+
+add src/modules/accounts/adapters/memory/zz-deps-demo-helper.ts "export const helper = 1;"
+add src/modules/accounts/zz-deps-demo.ts     "import { helper } from './adapters/memory/zz-deps-demo-helper.js';
+export const demo = helper;"
+scenario B8-adapters-imported-by-module-file 'B8: an accounts file other than accounts.module.ts imports an adapter'
+
+add src/modules/transactions/adapters/memory/zz-deps-demo.ts     "import { AccountsService } from '../../../accounts/index.js';
+export const demo = AccountsService;"
+scenario B9-adapters-import-no-other-module 'B9: a transactions adapter imports accounts, an edge B6 allows'
+
+add src/storage/zz-deps-demo.ts     "import { AccountsModule } from '../modules/accounts/index.js';
+export const demo = AccountsModule;"
+scenario B9-storage-imports-no-domain-module 'B9: storage imports the accounts module'
 
 log ""
 log "result: $((total - failures))/$total scenarios behaved as expected"

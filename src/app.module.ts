@@ -17,6 +17,7 @@ import { StatementsModule } from './modules/statements/index.js';
 import { TransactionsModule } from './modules/transactions/index.js';
 import { TransfersModule } from './modules/transfers/index.js';
 import { UsersModule } from './modules/users/index.js';
+import { StorageModule } from './storage/index.js';
 
 @Module({})
 export class AppModule {
@@ -26,6 +27,7 @@ export class AppModule {
             imports: [
                 loggingModule(config),
                 throttlingModule(config),
+                StorageModule,
                 HealthModule,
                 AuthModule,
                 UsersModule,

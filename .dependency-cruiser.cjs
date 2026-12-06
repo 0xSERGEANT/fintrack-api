@@ -1,5 +1,6 @@
 /**
- * Module boundaries of docs/#1/spec.md ("Modules and interaction", rules B1-B6), enforced as
+ * Module boundaries of docs/#1/spec.md ("Modules and interaction", rules B1-B6) and of
+ * docs/#2/spec.md ("Adapters and boundaries", rules B7-B9), enforced as
  * required by ADR 0003. Every rule is an error; `make deps-demo` breaks each one on purpose to show
  * that it fires. A unit is a domain module (src/modules/<name>/) or any other folder of src/, so a
  * new folder such as src/shared/ is a unit too (T1-AI-CUT-3). common has two public entries:
@@ -98,6 +99,42 @@ module.exports = {
             comment: 'docs/#1/spec.md B5: there are no import cycles',
             from: {},
             to: { circular: true },
+        },
+        {
+            // spec B7: the ORM and its generated client belong to the postgres adapters and storage.
+            name: 'B7-orm-only-in-postgres-adapters',
+            severity: 'error',
+            comment:
+                'docs/#2/spec.md B7: the ORM is imported only in adapters/postgres/ and storage/',
+            from: { pathNot: '^src/(modules/[^/]+/adapters/postgres/|storage/)' },
+            to: { path: '(^|/)node_modules/(@prisma/|prisma/)|^@prisma/' },
+        },
+        {
+            // spec B8: adapters are wired by the module that owns them, and nowhere else.
+            name: 'B8-adapters-imported-by-module-file',
+            severity: 'error',
+            comment: 'docs/#2/spec.md B8: adapters/ is imported only by <name>.module.ts',
+            from: {
+                path: '^src/',
+                pathNot: '^src/modules/[^/]+/(adapters/|[^/]+\\.module\\.ts$)',
+            },
+            to: { path: '^src/modules/[^/]+/adapters/' },
+        },
+        {
+            // spec B9: an adapter reaches foreign data through the shared storage, not another module.
+            name: 'B9-adapters-import-no-other-module',
+            severity: 'error',
+            comment: 'docs/#2/spec.md B9: adapters/ import no other domain module',
+            from: { path: '^src/modules/([^/]+)/adapters/' },
+            to: { path: '^src/modules/', pathNot: '^src/modules/$1/' },
+        },
+        {
+            // spec B9: storage is below the domain modules.
+            name: 'B9-storage-imports-no-domain-module',
+            severity: 'error',
+            comment: 'docs/#2/spec.md B9: storage/ imports no domain module',
+            from: { path: '^src/storage/' },
+            to: { path: '^src/modules/' },
         },
         ...edgeRules,
     ],
