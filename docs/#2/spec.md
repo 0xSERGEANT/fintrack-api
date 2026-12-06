@@ -40,7 +40,7 @@ Not 501 any more: this replaces that part of T1-AC-5.
 
 ## Data, queries and failures
 
-Decision: database and ORM.
+Database and ORM: [ADR 0009](../../adr/0009-postgresql-and-prisma.md).
 
 ```mermaid
 erDiagram

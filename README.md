@@ -76,6 +76,7 @@ Decisions are recorded as ADRs in `adr/`, made from the [ADR template](standards
 | [0006](adr/0006-es-modules.md)                  | Native ES modules                                                |
 | [0007](adr/0007-vitest-test-runner.md)          | Vitest as the test runner, instead of Jest from the course stack |
 | [0008](adr/0008-nestjs-zod-on-nestjs-12.md)     | nestjs-zod on NestJS 12 through an explicit peer override        |
+| [0009](adr/0009-postgresql-and-prisma.md)       | PostgreSQL 17 and Prisma as the database and ORM                 |
 
 ## Tasks
 
