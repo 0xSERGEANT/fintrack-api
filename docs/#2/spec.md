@@ -112,7 +112,7 @@ holds: active accounts, one currency, expense category, zero balance.
 
 Counts stay constant as rows grow.
 
-Decision: write consistency.
+Write consistency: [ADR 0010](../../adr/0010-write-consistency.md).
 
 - One SERIALIZABLE transaction per write, checks inside.
 - Retry only serialization failure and deadlock: 3 attempts, 50 ms times attempt, then 503.
