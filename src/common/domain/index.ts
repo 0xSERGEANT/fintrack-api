@@ -9,6 +9,13 @@ export {
     UnauthenticatedError,
     UnprocessableError,
 } from './errors.js';
+export {
+    type IdempotencyRecord,
+    IdempotencyStore,
+    replayOrRun,
+    type Reply,
+    requestHash,
+} from './idempotency.js';
 export { MAX_MINOR, MIN_MINOR, Money, type MoneyJson } from './money.js';
 export {
     type Page,

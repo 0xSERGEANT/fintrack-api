@@ -1,6 +1,13 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { type Page, type PageQuery, pageRequestOf, TransactionRunner } from '../../common/index.js';
 import {
+    NotFoundError,
+    type Page,
+    type PageQuery,
+    pageRequestOf,
+    TransactionRunner,
+} from '../../common/index.js';
+import {
+    type Category,
     type CategoryKind,
     type CategoryView,
     newCategory,
@@ -21,7 +28,7 @@ export class CategoriesService {
 
     /** S5: the user's categories, a page at a time. */
     async list(userId: string, query: PageQuery): Promise<Page<CategoryView>> {
-        const page = await this.categories.list(userId, pageRequestOf(query, 1));
+        const page = await this.categories.list(userId, pageRequestOf(query, ['id']));
         return { items: page.items.map(toCategoryView), nextCursor: page.nextCursor };
     }
 
@@ -31,5 +38,14 @@ export class CategoriesService {
             await this.categories.add(category);
             return toCategoryView(category);
         });
+    }
+
+    /** For transactions: the user's category, which must exist (404). */
+    async require(userId: string, id: string): Promise<Category> {
+        const category = await this.categories.findById(userId, id);
+        if (category === null) {
+            throw new NotFoundError('category_not_found', `Category ${id} does not exist`);
+        }
+        return category;
     }
 }

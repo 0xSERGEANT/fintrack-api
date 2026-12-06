@@ -1,6 +1,11 @@
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
-import { dateTimeSchema, idSchema, positiveMinorUnitsSchema } from '../../../common/index.js';
+import {
+    dateTimeSchema,
+    idSchema,
+    pageQuerySchema,
+    positiveMinorUnitsSchema,
+} from '../../../common/index.js';
 
 export class RecordTransactionDto extends createZodDto(
     z.object({
@@ -13,7 +18,7 @@ export class RecordTransactionDto extends createZodDto(
 ) {}
 
 export class ListTransactionsQueryDto extends createZodDto(
-    z.object({
+    pageQuerySchema.extend({
         accountId: idSchema.optional(),
     }),
 ) {}

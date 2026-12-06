@@ -1,13 +1,12 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { type Api, expectProblem, type PageBody, startApp, tokenOfOtherUser } from './helpers.js';
-
-interface AccountBody {
-    id: string;
-    name: string;
-    currency: string;
-    archivedAt: string | null;
-    balance: { amountMinor: string; currency: string };
-}
+import {
+    type AccountBody,
+    type Api,
+    expectProblem,
+    type PageBody,
+    startApp,
+    tokenOfOtherUser,
+} from './helpers.js';
 
 describe('T2-AC-1 S3 accounts', () => {
     let api: Api;

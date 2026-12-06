@@ -26,31 +26,47 @@ function encodeCursor(keys: readonly string[]): string {
     return Buffer.from(JSON.stringify(keys)).toString('base64url');
 }
 
-function isKeys(value: unknown, length: number): value is string[] {
+/** What a sort key of a cursor holds; the cursor is checked, so garbage never reaches a query. */
+type CursorKey = 'id' | 'timestamp';
+
+const KEY_FORMAT: Record<CursorKey, RegExp> = {
+    id: /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,
+    timestamp: /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/,
+};
+
+function isKeys(value: unknown, kinds: readonly CursorKey[]): value is string[] {
     return (
         Array.isArray(value) &&
-        value.length === length &&
-        value.every((key) => typeof key === 'string')
+        value.length === kinds.length &&
+        value.every(
+            (key, index) =>
+                typeof key === 'string' &&
+                KEY_FORMAT[kinds[index] ?? 'id'].test(key) &&
+                (kinds[index] !== 'timestamp' || !Number.isNaN(Date.parse(key))),
+        )
     );
 }
 
 /** A malformed cursor is a client error (400), whatever is wrong with it. */
-function decodeCursor(cursor: string, length: number): readonly string[] {
+function decodeCursor(cursor: string, kinds: readonly CursorKey[]): readonly string[] {
     let keys: unknown;
     try {
         keys = JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8'));
     } catch {
         keys = null;
     }
-    if (!isKeys(keys, length)) {
+    if (!isKeys(keys, kinds)) {
         throw new InvalidInputError('invalid_cursor', 'The cursor is not valid');
     }
     return keys;
 }
 
-/** The request of a list query: `keyLength` is how many sort keys the list's cursor carries. */
-export function pageRequestOf({ limit, cursor }: PageQuery, keyLength: number): PageRequest {
-    return { limit, after: cursor === undefined ? null : decodeCursor(cursor, keyLength) };
+/** The request of a list query: `kinds` are the sort keys that the list's cursor carries. */
+export function pageRequestOf(
+    { limit, cursor }: PageQuery,
+    kinds: readonly CursorKey[],
+): PageRequest {
+    return { limit, after: cursor === undefined ? null : decodeCursor(cursor, kinds) };
 }
 
 /**

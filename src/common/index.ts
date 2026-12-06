@@ -7,6 +7,8 @@ export {
 } from './config/config.js';
 export {
     ConflictError,
+    type IdempotencyRecord,
+    IdempotencyStore,
     InvalidInputError,
     MAX_MINOR,
     MIN_MINOR,
@@ -17,12 +19,16 @@ export {
     type PageQuery,
     type PageRequest,
     pageRequestOf,
+    replayOrRun,
+    type Reply,
+    requestHash,
     toPage,
     TransactionRunner,
     UnauthenticatedError,
     UnprocessableError,
 } from './domain/index.js';
 export { CurrentUserId, IS_PUBLIC, Public } from './http/auth.js';
+export { IdempotencyKey, respond } from './http/idempotency.js';
 export { notImplemented, SpecifiedNotImplemented } from './http/not-implemented.js';
 export { type ProblemDetails, ProblemDetailsFilter } from './http/problem-details.filter.js';
 export { setupDocs } from './http/docs.js';

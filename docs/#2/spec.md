@@ -74,6 +74,7 @@ erDiagram
         uuid category_id FK
         bigint amount_minor "CHECK > 0"
         timestamptz occurred_at
+        text note "optional"
     }
     transfers {
         uuid id PK

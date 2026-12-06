@@ -114,3 +114,44 @@ export function expectProblem(reply: Reply, status: number, code?: string): Prob
     );
     return problem;
 }
+
+/** The fields of an account in an answer. */
+export interface AccountBody {
+    id: string;
+    name: string;
+    currency: string;
+    archivedAt: string | null;
+    balance: { amountMinor: string; currency: string };
+}
+
+/** Opens an account of the owner (or of the user of `token`) and returns its ID. */
+export async function openAccount(api: Api, currency = 'UAH', token?: string): Promise<string> {
+    const reply = await api.post(
+        '/accounts',
+        { name: `${currency} account`, currency },
+        token === undefined ? {} : { token },
+    );
+    expect(reply.statusCode).toBe(201);
+    return reply.json<AccountBody>().id;
+}
+
+/** Creates a category and returns its ID. */
+export async function openCategory(
+    api: Api,
+    kind: 'income' | 'expense',
+    token?: string,
+): Promise<string> {
+    const reply = await api.post(
+        '/categories',
+        { name: `${kind} category`, kind },
+        token === undefined ? {} : { token },
+    );
+    expect(reply.statusCode).toBe(201);
+    return reply.json<{ id: string }>().id;
+}
+
+/** The balance of an account in minor units, read from the account list. */
+export async function balanceOf(api: Api, accountId: string): Promise<string | undefined> {
+    const page = (await api.get('/accounts?limit=100')).json<PageBody<AccountBody>>();
+    return page.items.find((account) => account.id === accountId)?.balance.amountMinor;
+}

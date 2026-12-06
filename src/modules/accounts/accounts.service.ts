@@ -8,7 +8,7 @@ import {
     pageRequestOf,
     TransactionRunner,
 } from '../../common/index.js';
-import { type AccountView, openAccount, toAccountView } from './domain/account.js';
+import { type Account, type AccountView, openAccount, toAccountView } from './domain/account.js';
 import { ACCOUNT_REPOSITORY, type AccountRepository } from './ports/account.repository.js';
 import { BALANCE_READER, type BalanceReader } from './ports/balance.reader.js';
 
@@ -26,7 +26,7 @@ export class AccountsService {
 
     /** S3: the user's accounts with balances; one query, whatever the number of accounts. */
     async list(userId: string, query: PageQuery): Promise<Page<AccountView>> {
-        const page = await this.balances.listWithBalances(userId, pageRequestOf(query, 1));
+        const page = await this.balances.listWithBalances(userId, pageRequestOf(query, ['id']));
         return { items: page.items.map(toAccountView), nextCursor: page.nextCursor };
     }
 
@@ -45,10 +45,7 @@ export class AccountsService {
      */
     archive(userId: string, id: string): Promise<void> {
         return this.runner.run(async () => {
-            const account = await this.accounts.findById(userId, id);
-            if (account === null) {
-                throw new NotFoundError('account_not_found', `Account ${id} does not exist`);
-            }
+            const account = await this.get(userId, id);
             if (account.archivedAt !== null) {
                 return;
             }
@@ -60,5 +57,25 @@ export class AccountsService {
             }
             await this.accounts.markArchived(userId, id, new Date());
         });
+    }
+
+    /**
+     * For transactions and transfers: the user's account, which must exist (404) and take
+     * movements (409 when archived). Call it inside the transaction of the write (ADR 0010).
+     */
+    async requireActive(userId: string, id: string): Promise<Account> {
+        const account = await this.get(userId, id);
+        if (account.archivedAt !== null) {
+            throw new ConflictError('account_archived', `Account ${id} is archived`);
+        }
+        return account;
+    }
+
+    private async get(userId: string, id: string): Promise<Account> {
+        const account = await this.accounts.findById(userId, id);
+        if (account === null) {
+            throw new NotFoundError('account_not_found', `Account ${id} does not exist`);
+        }
+        return account;
     }
 }

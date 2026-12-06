@@ -21,7 +21,14 @@ describe('T2-AC-1 memory balance reader', () => {
     const category = (id: string, kind: 'income' | 'expense') =>
         db.categories.set(id, { id, userId: USER, name: id, kind });
     const movement = (id: string, accountId: string, categoryId: string, amountMinor: bigint) =>
-        db.transactions.set(id, { id, accountId, categoryId, amountMinor, occurredAt: AT });
+        db.transactions.set(id, {
+            id,
+            accountId,
+            categoryId,
+            amountMinor,
+            occurredAt: AT,
+            note: null,
+        });
     const transfer = (
         id: string,
         fromAccountId: string,

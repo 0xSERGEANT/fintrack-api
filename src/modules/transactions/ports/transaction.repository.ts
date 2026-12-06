@@ -1,18 +1,25 @@
+import type { Page, PageRequest } from '../../../common/domain/index.js';
 import type { Transaction } from '../domain/transaction.js';
+
+/** Injection token of the `TransactionRepository` adapter. */
+export const TRANSACTION_REPOSITORY = Symbol('TransactionRepository');
 
 /**
  * The filter of TransactionRepository.list.
- * @public Part of a port that an adapter implements in task #2, so nothing imports it yet.
+ * @public Part of a port that adapters implement.
  */
 export interface TransactionFilter {
-    readonly accountId?: string;
+    readonly accountId?: string | undefined;
 }
 
 /**
- * Storage of transactions; implemented by the storage layer in task #2.
- * @public A port: an adapter implements it in task #2, so nothing imports it yet.
+ * Storage of transactions. A transaction belongs to the user through its account, so a list is
+ * of the user's accounts only. The memory adapter keeps them in the shared in-memory database,
+ * the postgres adapter in the `transactions` table.
+ * @public A port: adapters implement it, and the module wires one of them.
  */
 export interface TransactionRepository {
     add(transaction: Transaction): Promise<void>;
-    list(filter: TransactionFilter): Promise<readonly Transaction[]>;
+    /** One page, newest first (`occurredAt`, then `id`, descending). */
+    list(userId: string, filter: TransactionFilter, page: PageRequest): Promise<Page<Transaction>>;
 }

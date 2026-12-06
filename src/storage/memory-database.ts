@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { IdempotencyRecord } from '../common/index.js';
 
 /** A user as the in-memory database stores it. */
 interface UserRow {
@@ -29,6 +30,7 @@ interface TransactionRow {
     readonly categoryId: string;
     readonly amountMinor: bigint;
     readonly occurredAt: Date;
+    readonly note: string | null;
 }
 
 interface TransferRow {
@@ -52,4 +54,5 @@ export class MemoryDatabase {
     readonly categories = new Map<string, CategoryRow>();
     readonly transactions = new Map<string, TransactionRow>();
     readonly transfers = new Map<string, TransferRow>();
+    readonly idempotencyKeys = new Map<string, IdempotencyRecord>();
 }
