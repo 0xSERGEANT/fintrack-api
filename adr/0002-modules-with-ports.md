@@ -7,7 +7,7 @@ date: 2026-10-18
 
 ## Context and Problem Statement
 
-Eight domain modules ([spec, Modules and interaction](../spec.md#task-1)) start with static data,
+Eight domain modules ([spec, Modules and interaction](../docs/%231/spec.md)) start with static data,
 move to a database in task #2, and one of them becomes a library with DI in task #5. The module
 layout decides how much of a module those changes touch and whether boundaries can be checked
 from file paths alone.

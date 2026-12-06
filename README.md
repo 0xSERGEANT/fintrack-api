@@ -53,11 +53,11 @@ Every check, the tool behind it and where it runs is listed in [standards/checks
 | `make verify`     | Run every check                                                                                               |
 | `make hooks-demo` | Show in a temporary clone that the git hooks block bad commits and pushes; result in `reports/hooks-demo.txt` |
 | `make deps-demo`  | Break each module boundary rule once and show the check fails; result in `reports/deps-demo.txt`              |
-| `make report T=N` | Write the section of task N in `report.md` from fresh runs of every check                                     |
+| `make report T=N` | Write `docs/#N/report.md` from fresh runs of every check                                                      |
 
 ## Standards
 
-- [Spec format](standards/spec-format.md): how `spec.md` sections and acceptance criteria are written.
+- [Spec format](standards/spec-format.md): how `docs/#N/spec.md` and its acceptance criteria are written.
 - [ADR template](standards/adr-template.md): MADR template and rules for architecture decisions.
 - [Definition of Done](standards/definition-of-done.md): what makes a commit, a PR and a task done.
 - [Checks](standards/checks.md): every automated check and where it runs.
@@ -79,6 +79,6 @@ Decisions are recorded as ADRs in `adr/`, made from the [ADR template](standards
 
 ## Tasks
 
-| Task                                      | Spec                             | Report                               | Audit                              | Defense                                |
-| ----------------------------------------- | -------------------------------- | ------------------------------------ | ---------------------------------- | -------------------------------------- |
-| #1 - Foundation and application structure | [spec.md#task-1](spec.md#task-1) | [report.md#task-1](report.md#task-1) | [audit.md#task-1](audit.md#task-1) | [DEFENSE.md#task-1](DEFENSE.md#task-1) |
+| Task                                      | Spec                                 | Report                                   | Audit                                  | Defense                                    |
+| ----------------------------------------- | ------------------------------------ | ---------------------------------------- | -------------------------------------- | ------------------------------------------ |
+| #1 - Foundation and application structure | [docs/#1/spec.md](docs/%231/spec.md) | [docs/#1/report.md](docs/%231/report.md) | [docs/#1/audit.md](docs/%231/audit.md) | [docs/#1/DEFENSE.md](docs/%231/DEFENSE.md) |

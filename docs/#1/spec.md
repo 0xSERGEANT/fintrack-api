@@ -1,19 +1,13 @@
-# fintrack-api specification
+# Task #1 - Foundation and application structure
 
-Sections follow the [spec format](standards/spec-format.md).
-
-<a id="task-1"></a>
-
-## Task #1 - Foundation and application structure
-
-### What and why
+## What and why
 
 A single-user finance API. Task #1 fixes modules, data and flows, so later tasks add behaviour,
 not reshape code.
 
-### Modules and interaction
+## Modules and interaction
 
-Framework: NestJS on Fastify ([ADR 0001](adr/0001-nestjs-on-fastify.md)).
+Framework: NestJS on Fastify ([ADR 0001](../../adr/0001-nestjs-on-fastify.md)).
 
 | Module       | Responsibility                                    |
 | ------------ | ------------------------------------------------- |
@@ -29,13 +23,13 @@ Framework: NestJS on Fastify ([ADR 0001](adr/0001-nestjs-on-fastify.md)).
 | health       | Liveness at `/health`.                            |
 
 Configuration: `NODE_ENV` defaults to `production`; development-only packages load only in
-`development` ([audit](audit.md#task-1), T1-STRUCT-3).
+`development` ([audit](../%231/audit.md), T1-STRUCT-3).
 
-A domain module ([ADR 0002](adr/0002-modules-with-ports.md)) is `src/modules/<name>/` with `domain/` (pure rules), `ports/` (storage
+A domain module ([ADR 0002](../../adr/0002-modules-with-ports.md)) is `src/modules/<name>/` with `domain/` (pure rules), `ports/` (storage
 interfaces), `<name>.service.ts`, `http/` and `index.ts`. Ports let task #2 add a
 database and task #5 extract a library.
 
-Boundary rules, enforced by dependency-cruiser ([ADR 0003](adr/0003-module-boundary-enforcement.md)):
+Boundary rules, enforced by dependency-cruiser ([ADR 0003](../../adr/0003-module-boundary-enforcement.md)):
 
 - **B1** Folders `src/modules/<name>/` and other `src/<name>/` are modules, imported only via
   their `index.ts`; `common` also via `common/domain/index.ts`.
@@ -62,7 +56,7 @@ graph LR
 
 Solid: import; dashed: read through a reader port; any module may import `common`.
 
-### Data and relations
+## Data and relations
 
 ```mermaid
 erDiagram
@@ -113,8 +107,8 @@ erDiagram
     }
 ```
 
-Money: integer minor units in `bigint` ([ADR 0004](adr/0004-money-representation.md)). Transfers
-are their own entity; balances derive from movements ([ADR 0005](adr/0005-transfer-and-balance-model.md)).
+Money: integer minor units in `bigint` ([ADR 0004](../../adr/0004-money-representation.md)). Transfers
+are their own entity; balances derive from movements ([ADR 0005](../../adr/0005-transfer-and-balance-model.md)).
 
 Invariants:
 
@@ -124,7 +118,7 @@ Invariants:
 - A budget is for an expense category; one per month (`YYYY-MM`).
 - An archived account takes no new movements but keeps history.
 
-### Data updates by scenario
+## Data updates by scenario
 
 1. **Expense.** Check the account is active, the category an expense; insert a transaction.
    Atomic: one insert.
@@ -137,12 +131,12 @@ Invariants:
 5. **Archiving an account.** Check the balance is zero; set `archivedAt`. Atomic: one
    transaction.
 
-### Out of scope
+## Out of scope
 
 Database, Docker, CI, `/version`, integration tests, endpoint behaviour (501),
 currency conversion.
 
-### Acceptance criteria
+## Acceptance criteria
 
 - **T1-AC-1** `make verify` passes on a clean clone after `make setup`.
   Verified by: make target `make verify`
@@ -152,12 +146,12 @@ currency conversion.
 - **T1-AC-3-rev2** ~~dependency-cruiser checks rules B1-B5 with 0 violations, and each rule fails
   on a deliberate violation.~~ dependency-cruiser finds 0 violations of B1-B6, B2 checked
   transitively; each rule fails on a deliberate violation, B2 also via a non-domain file
-  ([audit](audit.md#task-1), T1-STRUCT-1, T1-STRUCT-2).
+  ([audit](../%231/audit.md), T1-STRUCT-1, T1-STRUCT-2).
   Verified by: make targets `make deps` and `make deps-demo`
 - **T1-AC-4-rev2** ~~Every module of the spec exists with `index.ts` and `ports/`; no other module
   exists.~~ `src/` holds only root files, `common/`, `health/` and `modules/` with the spec's
   domain modules; each has `index.ts`, domain modules also `ports/`
-  ([audit](audit.md#task-1), T1-AI-CUT-3).
+  ([audit](../%231/audit.md), T1-AI-CUT-3).
   Verified by: test `T1-AC-4`
 - **T1-AC-5** The app starts only with a valid config; `/health` answers 200; domain endpoints
   answer 501 as `application/problem+json`; OpenAPI is served at `/docs`.
@@ -165,5 +159,5 @@ currency conversion.
 - **T1-AC-6** Money operations lose no precision.
   Verified by: test `T1-AC-6`
 - **T1-AC-7** Reader ports (`ports/*.reader.ts`) declare query methods only
-  ([audit](audit.md#task-1), T1-AI-CUT-2).
+  ([audit](../%231/audit.md), T1-AI-CUT-2).
   Verified by: test `T1-AC-7`

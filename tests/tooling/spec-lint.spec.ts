@@ -7,8 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 const ROOT = path.resolve(import.meta.dirname, '../..');
 const REMARK_CLI = path.join(ROOT, 'node_modules/remark-cli/cli.js');
 
-interface SectionParts {
-    anchor: string;
+interface SpecParts {
     heading: string;
     subsections: string[];
     criteria: string[];
@@ -20,232 +19,188 @@ const VALID_CRITERIA = [
     '- **T1-AC-2** Hooks block bad commits.\n  Verified by: make targets `make hooks-demo` and `make lint`',
 ];
 
-const VALID: SectionParts = {
-    anchor: '<a id="task-1"></a>',
-    heading: '## Task #1 - Foundation',
+const VALID: SpecParts = {
+    heading: '# Task #1 - Foundation',
     subsections: ['What and why', 'Modules', 'Out of scope', 'Acceptance criteria'],
     criteria: VALID_CRITERIA,
     extraWords: 0,
 };
 
-function section(overrides: Partial<SectionParts> = {}): string {
+function spec(overrides: Partial<SpecParts> = {}): string {
     const parts = { ...VALID, ...overrides };
     const body = parts.subsections.map((title) =>
         title === 'Acceptance criteria'
-            ? `### ${title}\n\n${parts.criteria.join('\n')}\n`
-            : `### ${title}\n\nText.\n`,
+            ? `## ${title}\n\n${parts.criteria.join('\n')}\n`
+            : `## ${title}\n\nText.\n`,
     );
     const filler = parts.extraWords > 0 ? `${'word '.repeat(parts.extraWords).trim()}\n\n` : '';
-    const anchor = parts.anchor ? `${parts.anchor}\n\n` : '';
-    return `${anchor}${parts.heading}\n\n${filler}${body.join('\n')}`;
+    return `${parts.heading}\n\n${filler}${body.join('\n')}`;
 }
 
-function spec(...sections: string[]): string {
-    return `# Specification\n\n${sections.join('\n')}`;
-}
+/** Task 2 spec in the folder of task 2; used where the folder and the heading disagree. */
+const TASK_2: Partial<SpecParts> = {
+    heading: '# Task #2 - Scenarios',
+    criteria: ['- **T2-AC-1** Works.\n  Verified by: test `T2-AC-1`'],
+};
 
-const AUDIT = '# Audit\n\n<a id="task-1"></a>\n\n## Task #1 - Foundation\n\nFindings.\n';
+const AUDIT = '# Task #1 - Foundation\n\nFindings.\n';
+const SPEC_FILE = 'docs/#1/spec.md';
 
 /** Each case is a directory; the expected rule must be reported for exactly that file. */
 const CASES: { name: string; files: Record<string, string>; file: string; rule: string | null }[] =
     [
+        { name: 'complete spec', files: { [SPEC_FILE]: spec() }, file: SPEC_FILE, rule: null },
         {
-            name: 'complete section',
-            files: { 'spec.md': spec(section()) },
-            file: 'spec.md',
+            name: 'spec of task 2 in docs/#2',
+            files: { 'docs/#2/spec.md': spec(TASK_2) },
+            file: 'docs/#2/spec.md',
             rule: null,
         },
         {
-            name: 'two tasks in order',
-            files: {
-                'spec.md': spec(
-                    section(),
-                    section({
-                        anchor: '<a id="task-2"></a>',
-                        heading: '## Task #2 - Scenarios',
-                        criteria: ['- **T2-AC-1** Works.\n  Verified by: test `T2-AC-1`'],
-                    }),
-                ),
-            },
-            file: 'spec.md',
-            rule: null,
-        },
-        {
-            name: 'missing anchor',
-            files: { 'spec.md': spec(section({ anchor: '' })) },
-            file: 'spec.md',
-            rule: 'SF-1',
-        },
-        {
-            name: 'anchor of another task',
-            files: { 'spec.md': spec(section({ anchor: '<a id="task-2"></a>' })) },
-            file: 'spec.md',
+            name: 'heading of another task',
+            files: { [SPEC_FILE]: spec(TASK_2) },
+            file: SPEC_FILE,
             rule: 'SF-1',
         },
         {
             name: 'heading not "Task #N - title"',
-            files: { 'spec.md': spec(section({ heading: '## Task 1: Foundation' })) },
-            file: 'spec.md',
+            files: { [SPEC_FILE]: spec({ heading: '# Task 1: Foundation' }) },
+            file: SPEC_FILE,
             rule: 'SF-1',
         },
         {
-            name: 'tasks out of order',
-            files: {
-                'spec.md': spec(
-                    section({
-                        anchor: '<a id="task-2"></a>',
-                        heading: '## Task #2 - Scenarios',
-                        criteria: ['- **T2-AC-1** Works.\n  Verified by: test `T2-AC-1`'],
-                    }),
-                ),
-            },
-            file: 'spec.md',
+            name: 'two "#" headings',
+            files: { [SPEC_FILE]: `${spec()}\n# Another\n` },
+            file: SPEC_FILE,
             rule: 'SF-1',
         },
         {
             name: 'longer than one page',
-            files: { 'spec.md': spec(section({ extraWords: 600 })) },
-            file: 'spec.md',
+            files: { [SPEC_FILE]: spec({ extraWords: 600 }) },
+            file: SPEC_FILE,
             rule: 'SF-2',
         },
         {
             name: 'no "What and why"',
             files: {
-                'spec.md': spec(
-                    section({
-                        subsections: ['Modules', 'Data', 'Out of scope', 'Acceptance criteria'],
-                    }),
-                ),
+                [SPEC_FILE]: spec({
+                    subsections: ['Modules', 'Data', 'Out of scope', 'Acceptance criteria'],
+                }),
             },
-            file: 'spec.md',
+            file: SPEC_FILE,
             rule: 'SF-3',
         },
         {
             name: 'no design subsection',
             files: {
-                'spec.md': spec(
-                    section({
-                        subsections: ['What and why', 'Out of scope', 'Acceptance criteria'],
-                    }),
-                ),
+                [SPEC_FILE]: spec({
+                    subsections: ['What and why', 'Out of scope', 'Acceptance criteria'],
+                }),
             },
-            file: 'spec.md',
+            file: SPEC_FILE,
             rule: 'SF-3',
         },
         {
             name: 'criteria before "Out of scope"',
             files: {
-                'spec.md': spec(
-                    section({
-                        subsections: [
-                            'What and why',
-                            'Modules',
-                            'Acceptance criteria',
-                            'Out of scope',
-                        ],
-                    }),
-                ),
+                [SPEC_FILE]: spec({
+                    subsections: ['What and why', 'Modules', 'Acceptance criteria', 'Out of scope'],
+                }),
             },
-            file: 'spec.md',
+            file: SPEC_FILE,
             rule: 'SF-3',
         },
         {
             name: 'criterion without an ID',
-            files: {
-                'spec.md': spec(section({ criteria: ['- Passes.\n  Verified by: test `x`'] })),
-            },
-            file: 'spec.md',
+            files: { [SPEC_FILE]: spec({ criteria: ['- Passes.\n  Verified by: test `x`'] }) },
+            file: SPEC_FILE,
             rule: 'SF-5',
         },
         {
             name: 'criterion of another task',
             files: {
-                'spec.md': spec(
-                    section({ criteria: ['- **T2-AC-1** Passes.\n  Verified by: test `x`'] }),
-                ),
+                [SPEC_FILE]: spec({
+                    criteria: ['- **T2-AC-1** Passes.\n  Verified by: test `x`'],
+                }),
             },
-            file: 'spec.md',
+            file: SPEC_FILE,
             rule: 'SF-5',
         },
         {
             name: 'criteria numbered with a gap',
             files: {
-                'spec.md': spec(
-                    section({
-                        criteria: [
-                            '- **T1-AC-1** One.\n  Verified by: test `a`',
-                            '- **T1-AC-3** Three.\n  Verified by: test `b`',
-                        ],
-                    }),
-                ),
+                [SPEC_FILE]: spec({
+                    criteria: [
+                        '- **T1-AC-1** One.\n  Verified by: test `a`',
+                        '- **T1-AC-3** Three.\n  Verified by: test `b`',
+                    ],
+                }),
             },
-            file: 'spec.md',
+            file: SPEC_FILE,
             rule: 'SF-5',
         },
         {
             name: 'criterion without "Verified by"',
-            files: { 'spec.md': spec(section({ criteria: ['- **T1-AC-1** Passes.'] })) },
-            file: 'spec.md',
+            files: { [SPEC_FILE]: spec({ criteria: ['- **T1-AC-1** Passes.'] }) },
+            file: SPEC_FILE,
             rule: 'SF-5',
         },
         {
             name: '"Verified by" that names no test, hook or make target',
             files: {
-                'spec.md': spec(
-                    section({ criteria: ['- **T1-AC-1** Passes.\n  Verified by: looking at it'] }),
-                ),
+                [SPEC_FILE]: spec({
+                    criteria: ['- **T1-AC-1** Passes.\n  Verified by: looking at it'],
+                }),
             },
-            file: 'spec.md',
+            file: SPEC_FILE,
             rule: 'SF-5',
         },
         {
             name: 'revised criterion with old wording and audit link',
             files: {
-                'spec.md': spec(
-                    section({
-                        criteria: [
-                            '- **T1-AC-1-rev2** ~~Old.~~ New ([audit](audit.md#task-1), T1-AI-CUT-1).\n  Verified by: test `T1-AC-1`',
-                        ],
-                    }),
-                ),
-                'audit.md': AUDIT,
+                [SPEC_FILE]: spec({
+                    criteria: [
+                        '- **T1-AC-1-rev2** ~~Old.~~ New ([audit](../%231/audit.md), T1-AI-CUT-1).\n  Verified by: test `T1-AC-1`',
+                    ],
+                }),
+                'docs/#1/audit.md': AUDIT,
             },
-            file: 'spec.md',
+            file: SPEC_FILE,
             rule: null,
         },
         {
             name: 'revised criterion without old wording',
             files: {
-                'spec.md': spec(
-                    section({
-                        criteria: [
-                            '- **T1-AC-1-rev2** New ([audit](audit.md#task-1)).\n  Verified by: test `T1-AC-1`',
-                        ],
-                    }),
-                ),
-                'audit.md': AUDIT,
+                [SPEC_FILE]: spec({
+                    criteria: [
+                        '- **T1-AC-1-rev2** New ([audit](../%231/audit.md)).\n  Verified by: test `T1-AC-1`',
+                    ],
+                }),
+                'docs/#1/audit.md': AUDIT,
             },
-            file: 'spec.md',
+            file: SPEC_FILE,
             rule: 'SF-7',
         },
         {
             name: 'revised criterion without audit link',
             files: {
-                'spec.md': spec(
-                    section({
-                        criteria: [
-                            '- **T1-AC-1-rev2** ~~Old.~~ New.\n  Verified by: test `T1-AC-1`',
-                        ],
-                    }),
-                ),
+                [SPEC_FILE]: spec({
+                    criteria: ['- **T1-AC-1-rev2** ~~Old.~~ New.\n  Verified by: test `T1-AC-1`'],
+                }),
             },
-            file: 'spec.md',
+            file: SPEC_FILE,
             rule: 'SF-7',
         },
         {
-            name: 'other Markdown file',
-            files: { 'notes.md': '# Notes\n\n## Anything\n' },
-            file: 'notes.md',
+            name: 'spec outside docs/#N',
+            files: { 'spec.md': '# Specification\n\n## Anything\n' },
+            file: 'spec.md',
+            rule: null,
+        },
+        {
+            name: 'other Markdown file in docs/#N',
+            files: { 'docs/#1/notes.md': '# Notes\n\n## Anything\n' },
+            file: 'docs/#1/notes.md',
             rule: null,
         },
     ];
@@ -295,7 +250,7 @@ afterAll(() => {
     rmSync(workDir, { recursive: true, force: true });
 });
 
-describe('tooling: spec section check (standards/spec-format.md)', () => {
+describe('tooling: spec check (standards/spec-format.md)', () => {
     it('processes every file without errors', () => {
         expect(report).not.toMatch(/Cannot process file|\berror\b/);
     });

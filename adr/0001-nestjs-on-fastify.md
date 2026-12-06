@@ -8,7 +8,7 @@ date: 2026-10-18
 ## Context and Problem Statement
 
 fintrack-api needs an HTTP framework for a modular API whose modules talk to storage through ports
-([spec, Modules and interaction](../spec.md#task-1)). Task #2 swaps static data for a database and
+([spec, Modules and interaction](../docs/%231/spec.md)). Task #2 swaps static data for a database and
 task #5 extracts a module into a library, so wiring modules to their adapters must be cheap to
 change.
 

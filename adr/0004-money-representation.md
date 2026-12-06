@@ -8,7 +8,7 @@ date: 2026-10-18
 ## Context and Problem Statement
 
 Every amount in fintrack-api is money: transactions, transfers, budget limits, balances and
-statement totals ([spec, Data and relations](../spec.md#task-1)). Sums must be exact, a statement
+statement totals ([spec, Data and relations](../docs/%231/spec.md)). Sums must be exact, a statement
 must add up to the cent, and amounts of different currencies must never be added together.
 
 ## Decision Drivers

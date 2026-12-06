@@ -8,7 +8,7 @@ date: 2026-10-18
 ## Context and Problem Statement
 
 A transfer moves money between two own accounts, and every account has a balance
-([spec, Data updates by scenario](../spec.md#task-1)). Two questions are decided together, because
+([spec, Data updates by scenario](../docs/%231/spec.md)). Two questions are decided together, because
 each answer constrains the other: how a transfer is recorded, and whether a balance is stored or
 derived from movements.
 

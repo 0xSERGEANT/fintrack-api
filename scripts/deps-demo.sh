@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Shows that every module boundary rule fires (spec.md#task-1 B1-B6, ADR 0003).
+# Shows that every module boundary rule fires (docs/#1/spec.md B1-B6, ADR 0003).
 #
 # The check must pass on the current code first. Then, one rule at a time, the script adds a file
 # that breaks that rule, runs the check, and passes only if the check fails with exactly that

@@ -57,6 +57,6 @@ hooks-demo: ## Show in a temporary clone that git hooks block bad commits (repor
 deps-demo: ## Break each module boundary rule once and show the check fails (reports/deps-demo.txt)
 	bash scripts/deps-demo.sh
 
-report: ## Write the section of task T in report.md (make report T=1)
+report: ## Write docs/#T/report.md from fresh runs of every check (make report T=1)
 	@test -n "$(T)" || { echo "usage: make report T=<task number>" >&2; exit 2; }
 	node scripts/report.mjs $(T)

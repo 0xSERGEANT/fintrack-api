@@ -7,7 +7,7 @@ date: 2026-10-18
 
 ## Context and Problem Statement
 
-The spec defines boundary rules B1-B5 ([spec, Modules and interaction](../spec.md#task-1)): imports
+The spec defines boundary rules B1-B5 ([spec, Modules and interaction](../docs/%231/spec.md)): imports
 only through `index.ts`, no NestJS in `domain/`, read-only `budgets` and `statements`, nobody
 imports `transfers`, `common` independent and no cycles. They hold only if a tool fails the build
 when they are broken, and the task must show that each rule really fires.

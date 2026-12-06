@@ -7,10 +7,10 @@ const SRC_DIR = path.join(ROOT, 'src');
 const MODULES_DIR = path.join(SRC_DIR, 'modules');
 const SHARED = ['common', 'health'];
 
-/** Module names from the table in spec.md#task-1, "Modules and interaction". */
+/** Module names from the table in docs/#1/spec.md, "Modules and interaction". */
 function specModules(): string[] {
-    const spec = readFileSync(path.join(ROOT, 'spec.md'), 'utf8');
-    const section = spec.slice(spec.indexOf('### Modules and interaction'));
+    const spec = readFileSync(path.join(ROOT, 'docs/#1/spec.md'), 'utf8');
+    const section = spec.slice(spec.indexOf('## Modules and interaction'));
     const table = section.slice(
         section.indexOf('| Module'),
         section.indexOf('\n\n', section.indexOf('| Module')),
