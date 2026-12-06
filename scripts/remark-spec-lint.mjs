@@ -4,7 +4,9 @@
  * - SF-1: the only `#` heading is `# Task #N - <title>`, and N is the number of the folder.
  * - SF-2: the file has at most MAX_WORDS words (Mermaid diagrams not counted).
  * - SF-3: `##` subsections start with "What and why", end with "Out of scope" and
- *   "Acceptance criteria", and have at least one design subsection in between.
+ *   "Acceptance criteria", and have at least one design subsection in between. Until the criteria
+ *   commit (SF-6) the spec is a draft and ends with "Out of scope"; `make report` fails on a spec
+ *   without criteria, so a draft cannot be defended.
  * - SF-5: each criterion starts with a bold `TN-AC-M` of its own task, numbers run 1, 2, 3, ...,
  *   and it has a line `Verified by: test | hook | make target(s) ...`.
  * - SF-7: a criterion `TN-AC-M-revK` keeps the old wording struck through and links the audit (`../%23N/audit.md`).
@@ -35,8 +37,11 @@ export default function remarkSpecLint() {
         if (words > MAX_WORDS) {
             report('SF-2', `file has ${words} words, the limit is ${MAX_WORDS}`, heading ?? tree);
         }
-        checkSubsections(tree, report);
-        checkCriteria(tree, task, report);
+        const draft = !subsections(tree).some((node) => textOf(node) === LAST[1]);
+        checkSubsections(tree, draft, report);
+        if (!draft) {
+            checkCriteria(tree, task, report);
+        }
     };
 }
 
@@ -55,17 +60,18 @@ function checkHeading(tree, task, report) {
 const subsections = (tree) =>
     tree.children.filter((node) => node.type === 'heading' && node.depth === 2);
 
-function checkSubsections(tree, report) {
+function checkSubsections(tree, draft, report) {
     const titles = subsections(tree).map(textOf);
+    const tail = draft ? LAST.slice(0, 1) : LAST;
     const ok =
-        titles.length >= 2 + LAST.length &&
+        titles.length >= 2 + tail.length &&
         titles[0] === FIRST &&
-        titles.slice(-LAST.length).join('|') === LAST.join('|') &&
-        !titles.slice(1, -LAST.length).some((title) => LAST.includes(title));
+        titles.slice(-tail.length).join('|') === tail.join('|') &&
+        !titles.slice(1, -tail.length).some((title) => LAST.includes(title));
     if (!ok) {
         report(
             'SF-3',
-            `subsections must be "${FIRST}", at least one design subsection, ${LAST.map((t) => `"${t}"`).join(', ')}; found: ${titles.join(', ')}`,
+            `subsections must be "${FIRST}", at least one design subsection, ${tail.map((t) => `"${t}"`).join(', ')}; found: ${titles.join(', ')}`,
             tree,
         );
     }

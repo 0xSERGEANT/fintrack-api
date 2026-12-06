@@ -157,6 +157,16 @@ function checkCriterion({ id, verifiedBy }) {
 }
 
 const checked = criteria.map((criterion) => ({ ...criterion, ...checkCriterion(criterion) }));
+// The spec lint accepts a draft without criteria (SF-6); a report on one must not pass.
+if (checked.length === 0) {
+    checked.push({
+        id: `T${task}-AC`,
+        wording: 'The spec has acceptance criteria.',
+        verifiedBy: `${DOCS}/spec.md`,
+        ok: false,
+        detail: 'no criteria found',
+    });
+}
 
 // --- Section -----------------------------------------------------------------------------------
 

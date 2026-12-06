@@ -51,6 +51,20 @@ const CASES: { name: string; files: Record<string, string>; file: string; rule: 
     [
         { name: 'complete spec', files: { [SPEC_FILE]: spec() }, file: SPEC_FILE, rule: null },
         {
+            name: 'draft without criteria, before the criteria commit',
+            files: {
+                [SPEC_FILE]: spec({ subsections: ['What and why', 'Modules', 'Out of scope'] }),
+            },
+            file: SPEC_FILE,
+            rule: null,
+        },
+        {
+            name: 'draft without a design subsection',
+            files: { [SPEC_FILE]: spec({ subsections: ['What and why', 'Out of scope'] }) },
+            file: SPEC_FILE,
+            rule: 'SF-3',
+        },
+        {
             name: 'spec of task 2 in docs/#2',
             files: { 'docs/#2/spec.md': spec(TASK_2) },
             file: 'docs/#2/spec.md',
