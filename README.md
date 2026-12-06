@@ -79,6 +79,7 @@ Decisions are recorded as ADRs in `adr/`, made from the [ADR template](standards
 
 ## Tasks
 
-| Task                                      | Spec                                 | Report                                   | Audit                                  | Defense                                    |
-| ----------------------------------------- | ------------------------------------ | ---------------------------------------- | -------------------------------------- | ------------------------------------------ |
-| #1 - Foundation and application structure | [docs/#1/spec.md](docs/%231/spec.md) | [docs/#1/report.md](docs/%231/report.md) | [docs/#1/audit.md](docs/%231/audit.md) | [docs/#1/DEFENSE.md](docs/%231/DEFENSE.md) |
+| Task                                            | Spec                                 | Report                                   | Audit                                  | Defense                                    |
+| ----------------------------------------------- | ------------------------------------ | ---------------------------------------- | -------------------------------------- | ------------------------------------------ |
+| #1 - Foundation and application structure       | [docs/#1/spec.md](docs/%231/spec.md) | [docs/#1/report.md](docs/%231/report.md) | [docs/#1/audit.md](docs/%231/audit.md) | [docs/#1/DEFENSE.md](docs/%231/DEFENSE.md) |
+| #2 - Working application: prototype to database | [docs/#2/spec.md](docs/%232/spec.md) |                                          |                                        |                                            |
