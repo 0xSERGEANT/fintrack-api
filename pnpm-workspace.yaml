@@ -2,6 +2,8 @@
 allowBuilds:
   # Usage telemetry pulled in by swagger-ui-dist; it is not needed to serve the docs.
   '@scarf/scarf': false
+  # Password hashing (users module); its install script picks the prebuilt native binary.
+  argon2: true
 
 peerDependencyRules:
   allowedVersions:

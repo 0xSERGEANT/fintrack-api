@@ -2,6 +2,7 @@ import { type DynamicModule, Module } from '@nestjs/common';
 import { APP_FILTER } from '@nestjs/core';
 import {
     type AppConfig,
+    configModule,
     loggingModule,
     ProblemDetailsFilter,
     THROTTLER_GUARD,
@@ -25,6 +26,7 @@ export class AppModule {
         return {
             module: AppModule,
             imports: [
+                configModule(config),
                 loggingModule(config),
                 throttlingModule(config),
                 StorageModule,

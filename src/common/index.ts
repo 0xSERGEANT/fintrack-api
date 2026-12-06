@@ -1,4 +1,10 @@
-export { type AppConfig, ConfigError, loadConfig } from './config/config.js';
+export {
+    APP_CONFIG,
+    type AppConfig,
+    ConfigError,
+    configModule,
+    loadConfig,
+} from './config/config.js';
 export {
     ConflictError,
     InvalidInputError,
@@ -7,7 +13,11 @@ export {
     Money,
     type MoneyJson,
     NotFoundError,
+    TransactionRunner,
+    UnauthenticatedError,
+    UnprocessableError,
 } from './domain/index.js';
+export { CurrentUserId, IS_PUBLIC, Public } from './http/auth.js';
 export { notImplemented, SpecifiedNotImplemented } from './http/not-implemented.js';
 export { type ProblemDetails, ProblemDetailsFilter } from './http/problem-details.filter.js';
 export { setupDocs } from './http/docs.js';

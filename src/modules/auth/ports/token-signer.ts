@@ -1,8 +1,11 @@
 import type { AccessToken } from '../domain/access-token.js';
 
+/** Injection token of the `TokenSigner` adapter. */
+export const TOKEN_SIGNER = Symbol('TokenSigner');
+
 /**
- * Issues and verifies access tokens (JWT in task #2), so domain code never sees the library.
- * @public A port: an adapter implements it in task #2, so nothing imports it yet.
+ * Issues and verifies access tokens (JWT), so domain code never sees the library.
+ * @public A port: the JWT adapter implements it.
  */
 export interface TokenSigner {
     sign(userId: string): Promise<AccessToken>;

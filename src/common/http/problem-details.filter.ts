@@ -24,9 +24,11 @@ export interface ProblemDetails {
 }
 
 const STATUS_BY_KIND: Record<DomainErrorKind, HttpStatus> = {
-    invalid: HttpStatus.UNPROCESSABLE_ENTITY,
+    invalid: HttpStatus.BAD_REQUEST,
+    unauthenticated: HttpStatus.UNAUTHORIZED,
     not_found: HttpStatus.NOT_FOUND,
     conflict: HttpStatus.CONFLICT,
+    unprocessable: HttpStatus.UNPROCESSABLE_ENTITY,
 };
 
 /**

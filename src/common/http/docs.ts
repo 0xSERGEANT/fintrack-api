@@ -11,6 +11,7 @@ export function setupDocs(app: NestFastifyApplication): void {
             .setDescription('Single-user personal finance REST API')
             // The version of the API contract, not of the build.
             .setVersion('1')
+            .addBearerAuth()
             .build(),
     );
     SwaggerModule.setup('docs', app, cleanupOpenApiDoc(document));

@@ -24,14 +24,22 @@ function transportTarget(params: Params): unknown {
         : undefined;
 }
 
+/** What production needs and the code does not default (test values). */
+const PRODUCTION_SECRETS = {
+    JWT_SECRET: 'production-test-secret-0123456789abcdef',
+    JWT_TTL_SECONDS: '3600',
+    SEED_EMAIL: 'owner@example.com',
+    SEED_PASSWORD: 'production-test-password',
+};
+
 describe('logging: development-only packages load only in development (T1-STRUCT-3)', () => {
     it('uses pino-pretty, a devDependency, when NODE_ENV is development', () => {
         expect(transportTarget(pinoParams({ NODE_ENV: 'development' }))).toBe('pino-pretty');
     });
 
     it.each([
-        ['nothing is set', {}],
-        ['NODE_ENV is production', { NODE_ENV: 'production' }],
+        ['only the production secrets are set', PRODUCTION_SECRETS],
+        ['NODE_ENV is production', { ...PRODUCTION_SECRETS, NODE_ENV: 'production' }],
         ['NODE_ENV is test', { NODE_ENV: 'test' }],
     ])('loads no transport when %s', (_case, env) => {
         expect(transportTarget(pinoParams(env))).toBeUndefined();

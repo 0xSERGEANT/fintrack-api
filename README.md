@@ -13,8 +13,9 @@ make dev
 ```
 
 The API listens on <http://localhost:3000>: `/health` answers 200, and the OpenAPI reference is
-at <http://localhost:3000/docs> (JSON at `/docs-json`). In task #1 the domain endpoints validate
-their input and answer 501.
+at <http://localhost:3000/docs> (JSON at `/docs-json`). Sign in with `POST /auth/login` as the seeded
+user (`SEED_EMAIL` and `SEED_PASSWORD` of [.env.example](.env.example)); every other route needs
+the access token as a Bearer header. Data lives in memory until the database arrives.
 
 ## Development
 
@@ -48,6 +49,7 @@ Every check, the tool behind it and where it runs is listed in [standards/checks
 | `make test`       | Run all tests                                                                                                 |
 | `make unit`       | Run the unit tests (Money, problem+json errors, log redaction)                                                |
 | `make smoke`      | Run the smoke tests (app starts, endpoints answer as specified)                                               |
+| `make scenarios`  | Run the scenarios S1-S9 on the in-memory storage, without a database                                          |
 | `make build`      | Compile the sources to `dist/`                                                                                |
 | `make prepush`    | Type-check, smoke and unit tests, module boundaries, build (run by the pre-push hook)                         |
 | `make verify`     | Run every check                                                                                               |

@@ -1,0 +1,99 @@
+import type { NestFastifyApplication } from '@nestjs/platform-fastify';
+import type { LightMyRequestResponse } from 'fastify';
+import { expect } from 'vitest';
+import { createApp } from '../../src/app.factory.js';
+import { loadConfig, type ProblemDetails } from '../../src/common/index.js';
+
+/** Test values of the seeded user and of the token secret; no real credentials. */
+export const OWNER = { email: 'owner@example.com', password: 'scenario-password-1' };
+export const JWT_SECRET = 'scenario-jwt-secret-0123456789abcdef';
+
+/** The answer of a request made through Fastify's inject. */
+export type Reply = LightMyRequestResponse;
+
+interface Options {
+    readonly payload?: object;
+    readonly headers?: Record<string, string>;
+    /** Another token, or `null` for no token; the signed-in owner's token by default. */
+    readonly token?: string | null;
+}
+
+/** The application under test and a client that signs in as the seeded user. */
+export class Api {
+    constructor(
+        readonly app: NestFastifyApplication,
+        readonly token: string,
+    ) {}
+
+    get(url: string, options: Options = {}): Promise<Reply> {
+        return this.send('GET', url, options);
+    }
+
+    post(url: string, payload?: object, options: Options = {}): Promise<Reply> {
+        return this.send('POST', url, { ...options, ...(payload ? { payload } : {}) });
+    }
+
+    put(url: string, payload: object, options: Options = {}): Promise<Reply> {
+        return this.send('PUT', url, { ...options, payload });
+    }
+
+    close(): Promise<void> {
+        return this.app.close();
+    }
+
+    private async send(
+        method: 'GET' | 'POST' | 'PUT',
+        url: string,
+        { payload, headers, token }: Options,
+    ): Promise<Reply> {
+        const bearer = token === undefined ? this.token : token;
+        return this.app.inject({
+            method,
+            url,
+            headers: {
+                ...(bearer === null ? {} : { authorization: `Bearer ${bearer}` }),
+                ...headers,
+            },
+            ...(payload ? { payload } : {}),
+        });
+    }
+}
+
+/**
+ * Starts the application the way the scenarios of every storage run it: the storage comes from
+ * the environment (`STORAGE`), everything else is fixed, and the owner is signed in.
+ */
+export async function startApp(env: Record<string, string> = {}): Promise<Api> {
+    const config = loadConfig({
+        NODE_ENV: 'test',
+        LOG_LEVEL: 'silent',
+        // The scenarios send many requests from one client; throttling has its own scenario.
+        THROTTLE_LIMIT: '100000',
+        JWT_SECRET,
+        SEED_EMAIL: OWNER.email,
+        SEED_PASSWORD: OWNER.password,
+        ...(process.env.STORAGE === undefined ? {} : { STORAGE: process.env.STORAGE }),
+        ...env,
+    });
+    const app = await createApp(config);
+    await app.init();
+    await app.getHttpAdapter().getInstance().ready();
+    const login = await app.inject({ method: 'POST', url: '/auth/login', payload: OWNER });
+    return new Api(app, login.json<{ accessToken: string }>().accessToken);
+}
+
+/** A problem+json answer with the status and `urn:fintrack:problem:<code>` type, and no internals. */
+export function expectProblem(reply: Reply, status: number, code?: string): ProblemDetails {
+    const problem = reply.json<ProblemDetails>();
+    expect(reply.statusCode).toBe(status);
+    expect(String(reply.headers['content-type'])).toMatch(/^application\/problem\+json/);
+    expect(problem.status).toBe(status);
+    if (code !== undefined) {
+        expect(problem.type).toBe(`urn:fintrack:problem:${code}`);
+    }
+    // Neither a stack trace nor SQL may reach a client.
+    expect(JSON.stringify(problem)).not.toMatch(
+        /\n\s+at |node_modules|\.ts:\d+|SELECT |INSERT |SQLSTATE/i,
+    );
+    return problem;
+}

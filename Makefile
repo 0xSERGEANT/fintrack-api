@@ -2,7 +2,7 @@ SHELL := bash
 .SHELLFLAGS := -eu -o pipefail -c
 .DEFAULT_GOAL := help
 
-.PHONY: help setup dev lint format typecheck deps knip test smoke unit build prepush verify hooks-demo deps-demo report
+.PHONY: help setup dev lint format typecheck deps knip test smoke unit scenarios build prepush verify hooks-demo deps-demo report
 
 help: ## Show available targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  %-12s %s\n", $$1, $$2}'
@@ -44,12 +44,15 @@ smoke: ## Run the smoke tests (app starts, endpoints answer as specified)
 unit: ## Run the unit tests (Money, problem+json errors, log redaction)
 	pnpm exec vitest run tests/unit
 
+scenarios: ## Run the scenarios S1-S9 on the in-memory storage, without a database (T2-AC-1)
+	STORAGE=memory pnpm exec vitest run tests/scenarios
+
 build: ## Compile the sources to dist/
 	pnpm exec nest build
 
-prepush: typecheck smoke unit deps build ## Checks run by the pre-push git hook
+prepush: typecheck smoke unit scenarios deps build ## Checks run by the pre-push git hook
 
-verify: lint typecheck deps knip test build ## Run every check
+verify: lint typecheck deps knip test scenarios build ## Run every check
 
 hooks-demo: ## Show in a temporary clone that git hooks block bad commits (reports/hooks-demo.txt)
 	bash scripts/hooks-demo.sh
