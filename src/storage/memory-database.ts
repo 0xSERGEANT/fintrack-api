@@ -1,10 +1,42 @@
 import { Injectable } from '@nestjs/common';
 
 /** A user as the in-memory database stores it. */
-export interface UserRow {
+interface UserRow {
     readonly id: string;
     readonly email: string;
     readonly passwordHash: string;
+}
+
+interface AccountRow {
+    readonly id: string;
+    readonly userId: string;
+    readonly name: string;
+    readonly currency: string;
+    readonly archivedAt: Date | null;
+}
+
+interface CategoryRow {
+    readonly id: string;
+    readonly userId: string;
+    readonly name: string;
+    readonly kind: 'income' | 'expense';
+}
+
+/** A transaction; its kind is its category's, as in the relational model (ADR 0005). */
+interface TransactionRow {
+    readonly id: string;
+    readonly accountId: string;
+    readonly categoryId: string;
+    readonly amountMinor: bigint;
+    readonly occurredAt: Date;
+}
+
+interface TransferRow {
+    readonly id: string;
+    readonly fromAccountId: string;
+    readonly toAccountId: string;
+    readonly amountMinor: bigint;
+    readonly occurredAt: Date;
 }
 
 /**
@@ -16,4 +48,8 @@ export interface UserRow {
 @Injectable()
 export class MemoryDatabase {
     readonly users = new Map<string, UserRow>();
+    readonly accounts = new Map<string, AccountRow>();
+    readonly categories = new Map<string, CategoryRow>();
+    readonly transactions = new Map<string, TransactionRow>();
+    readonly transfers = new Map<string, TransferRow>();
 }

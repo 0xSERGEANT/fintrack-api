@@ -13,6 +13,11 @@ export {
     Money,
     type MoneyJson,
     NotFoundError,
+    type Page,
+    type PageQuery,
+    type PageRequest,
+    pageRequestOf,
+    toPage,
     TransactionRunner,
     UnauthenticatedError,
     UnprocessableError,
@@ -27,6 +32,7 @@ export {
     idParamsSchema,
     idSchema,
     monthSchema,
+    pageQuerySchema,
     positiveMinorUnitsSchema,
 } from './http/schemas.js';
 export { applySecurity } from './http/security.js';

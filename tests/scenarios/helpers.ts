@@ -1,5 +1,6 @@
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import type { LightMyRequestResponse } from 'fastify';
+import { SignJWT } from 'jose';
 import { expect } from 'vitest';
 import { createApp } from '../../src/app.factory.js';
 import { loadConfig, type ProblemDetails } from '../../src/common/index.js';
@@ -7,6 +8,22 @@ import { loadConfig, type ProblemDetails } from '../../src/common/index.js';
 /** Test values of the seeded user and of the token secret; no real credentials. */
 export const OWNER = { email: 'owner@example.com', password: 'scenario-password-1' };
 export const JWT_SECRET = 'scenario-jwt-secret-0123456789abcdef';
+
+/** A valid token of another user: the signature is ours, the subject is not the owner. */
+export async function tokenOfOtherUser(): Promise<string> {
+    return new SignJWT({})
+        .setProtectedHeader({ alg: 'HS256' })
+        .setSubject('3fa85f64-5717-4562-b3fc-2c963f66afa6')
+        .setIssuedAt()
+        .setExpirationTime('1h')
+        .sign(new TextEncoder().encode(JWT_SECRET));
+}
+
+/** A page of a list answer. */
+export interface PageBody<T> {
+    items: T[];
+    nextCursor: string | null;
+}
 
 /** The answer of a request made through Fastify's inject. */
 export type Reply = LightMyRequestResponse;

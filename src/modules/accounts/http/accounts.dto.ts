@@ -1,6 +1,6 @@
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
-import { currencySchema, idParamsSchema } from '../../../common/index.js';
+import { currencySchema, idParamsSchema, pageQuerySchema } from '../../../common/index.js';
 
 export class CreateAccountDto extends createZodDto(
     z.object({
@@ -10,3 +10,5 @@ export class CreateAccountDto extends createZodDto(
 ) {}
 
 export class AccountIdParamsDto extends createZodDto(idParamsSchema) {}
+
+export class ListAccountsQueryDto extends createZodDto(pageQuerySchema) {}

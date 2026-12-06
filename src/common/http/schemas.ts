@@ -21,3 +21,9 @@ export const monthSchema = z
 export const dateTimeSchema = z.iso.datetime({ offset: true });
 
 export const idParamsSchema = z.object({ id: idSchema });
+
+/** `limit` and `cursor` of every list (docs/#2/spec.md): 1-100 rows, 50 by default. */
+export const pageQuerySchema = z.object({
+    limit: z.coerce.number().int().min(1).max(100).default(50),
+    cursor: z.string().min(1).max(512).optional(),
+});

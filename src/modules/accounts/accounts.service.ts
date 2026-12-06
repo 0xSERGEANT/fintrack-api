@@ -1,8 +1,64 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
+import {
+    ConflictError,
+    Money,
+    NotFoundError,
+    type Page,
+    type PageQuery,
+    pageRequestOf,
+    TransactionRunner,
+} from '../../common/index.js';
+import { type AccountView, openAccount, toAccountView } from './domain/account.js';
+import { ACCOUNT_REPOSITORY, type AccountRepository } from './ports/account.repository.js';
+import { BALANCE_READER, type BalanceReader } from './ports/balance.reader.js';
 
 /**
- * Use cases of the accounts module, implemented in task #2. transactions and transfers depend on
- * it to check that an account exists and is active.
+ * Use cases of the accounts module (S3, S4). transactions and transfers depend on it to check
+ * that an account exists and is active.
  */
 @Injectable()
-export class AccountsService {}
+export class AccountsService {
+    constructor(
+        @Inject(ACCOUNT_REPOSITORY) private readonly accounts: AccountRepository,
+        @Inject(BALANCE_READER) private readonly balances: BalanceReader,
+        private readonly runner: TransactionRunner,
+    ) {}
+
+    /** S3: the user's accounts with balances; one query, whatever the number of accounts. */
+    async list(userId: string, query: PageQuery): Promise<Page<AccountView>> {
+        const page = await this.balances.listWithBalances(userId, pageRequestOf(query, 1));
+        return { items: page.items.map(toAccountView), nextCursor: page.nextCursor };
+    }
+
+    /** S3: a new account has no movements, so its balance is zero. */
+    create(userId: string, input: { name: string; currency: string }): Promise<AccountView> {
+        return this.runner.run(async () => {
+            const account = openAccount(userId, input.name, input.currency);
+            await this.accounts.add(account);
+            return toAccountView({ account, balance: Money.zero(account.currency) });
+        });
+    }
+
+    /**
+     * S4: archives an account whose balance is zero. Repeating it changes nothing. The check and
+     * the write are one unit, so no movement slips in between (ADR 0010).
+     */
+    archive(userId: string, id: string): Promise<void> {
+        return this.runner.run(async () => {
+            const account = await this.accounts.findById(userId, id);
+            if (account === null) {
+                throw new NotFoundError('account_not_found', `Account ${id} does not exist`);
+            }
+            if (account.archivedAt !== null) {
+                return;
+            }
+            if (!(await this.balances.balanceOf(account)).isZero()) {
+                throw new ConflictError(
+                    'account_balance_not_zero',
+                    'An account with a non-zero balance cannot be archived',
+                );
+            }
+            await this.accounts.markArchived(userId, id, new Date());
+        });
+    }
+}
