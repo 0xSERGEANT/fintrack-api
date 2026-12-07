@@ -1,11 +1,17 @@
 import type { Budget } from '../domain/budget.js';
 
+/** Injection token of the `BudgetRepository` adapter. */
+export const BUDGET_REPOSITORY = Symbol('BudgetRepository');
+
 /**
- * Storage of budgets, the only data budgets owns; implemented by the storage layer in task #2.
- * @public A port: an adapter implements it in task #2, so nothing imports it yet.
+ * Storage of budgets, the only data budgets owns. The memory adapter keeps them in the shared
+ * in-memory database, the postgres adapter in the `budgets` table.
+ * @public A port: adapters implement it, and the module wires one of them.
  */
 export interface BudgetRepository {
-    /** One budget per category and month: saving another replaces it. */
-    save(budget: Budget): Promise<void>;
-    findByMonth(month: string): Promise<readonly Budget[]>;
+    /**
+     * One budget per category and month: saving another replaces the limit and keeps the ID.
+     * Returns the budget as stored.
+     */
+    save(budget: Budget): Promise<Budget>;
 }

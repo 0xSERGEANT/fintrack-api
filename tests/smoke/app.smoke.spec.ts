@@ -8,7 +8,7 @@ const AT = '2026-10-21T10:00:00Z';
 
 /**
  * One valid request per domain endpoint of the spec. In task #1 each answered 501; docs/#2/spec.md
- * replaces that: they are implemented and need an access token.
+ * replaces that: they are implemented, and without an access token each answers 401.
  */
 const DOMAIN_REQUESTS: { method: 'GET' | 'POST' | 'PUT'; url: string; payload?: object }[] = [
     {
@@ -37,7 +37,7 @@ const DOMAIN_REQUESTS: { method: 'GET' | 'POST' | 'PUT'; url: string; payload?: 
     {
         method: 'PUT',
         url: '/budgets',
-        payload: { categoryId: ID, month: '2026-10', limitMinor: '100000' },
+        payload: { categoryId: ID, month: '2026-10', limitMinor: '100000', currency: 'UAH' },
     },
     { method: 'GET', url: '/budgets/2026-10' },
     {

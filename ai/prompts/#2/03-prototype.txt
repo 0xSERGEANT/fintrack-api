@@ -1,0 +1,23 @@
+Крок 3. Прототип на статичних даних строго за docs/#2/spec.md та ADR 0010. Без ORM, драйвера БД і
+DATABASE_URL.
+
+- Межі - першим комітом: правила B7+ у .dependency-cruiser.cjs (severity error, у коментарі - пункт
+  docs/#2/spec.md) і по навмисному порушенню на кожне в `make deps-demo` (T2-AC-8). Якщо spec додає
+  теку в src/ - тест структури (T1-AC-4) читає модулі з docs/#1/spec.md і docs/#2/spec.md, не
+  послаблюючись.
+  Коміт `build(deps): enforce adapter boundaries from task 2 spec`.
+- Сховище й auth: спільна in-memory база з seed (користувач з env, хеш argon2, мінімум даних для
+  `make dev`); адаптер memory на кожен порт; TransactionRunner у memory просто виконує функцію.
+  JWT-секрет і TTL - у конфігу (Zod), без значення за замовчуванням у production. Глобальний
+  JWT-guard, публічні маршрути - зі spec. STORAGE поки має одне значення memory.
+- Сценарії: правила - чисті функції в domain/; сервіси викликають порти й TransactionRunner;
+  контролери замість 501 повертають відповіді зі spec. Контракт (Idempotency-Key, пагінація, коди
+  помилок) - уже як у spec, щоб тести не змінювались на кроці БД.
+- Набір tests/scenarios (T2-AC-1): HTTP через Fastify inject; дані тест створює через API, а не
+  через сховище; describe - `T2-AC-1 S7 transfers`; успіх і кожна помилка з таблиці spec.
+  `make scenarios` (STORAGE=memory) - у test, prepush і verify; рядок у standards/checks.md.
+  Smoke-тест "ендпоінти -> 501" заміни перевіркою з docs/#2/spec.md, причину - у тілі коміту.
+
+Коміти - вертикальними зрізами, кожен разом зі своїми сценаріями: auth і users; accounts і
+categories; transactions і transfers; budgets і statements.
+Готово, коли `make verify` і `make deps-demo` проходять без Docker.

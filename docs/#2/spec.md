@@ -87,6 +87,7 @@ erDiagram
         uuid id PK
         uuid category_id FK "UK with month"
         text month "CHECK YYYY-MM"
+        char3 currency "spent counts this currency"
         bigint limit_minor "CHECK > 0"
     }
     idempotency_keys {

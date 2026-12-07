@@ -29,7 +29,6 @@ export {
 } from './domain/index.js';
 export { CurrentUserId, IS_PUBLIC, Public } from './http/auth.js';
 export { IdempotencyKey, respond } from './http/idempotency.js';
-export { notImplemented, SpecifiedNotImplemented } from './http/not-implemented.js';
 export { type ProblemDetails, ProblemDetailsFilter } from './http/problem-details.filter.js';
 export { setupDocs } from './http/docs.js';
 export {

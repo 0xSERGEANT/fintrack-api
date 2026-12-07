@@ -41,6 +41,14 @@ interface TransferRow {
     readonly occurredAt: Date;
 }
 
+interface BudgetRow {
+    readonly id: string;
+    readonly categoryId: string;
+    readonly month: string;
+    readonly currency: string;
+    readonly limitMinor: bigint;
+}
+
 /**
  * The one shared in-memory database of the memory adapters (docs/#2/spec.md, "Adapters and
  * boundaries"). Every module's adapter reads and writes its tables here, so a reader adapter, such
@@ -54,5 +62,6 @@ export class MemoryDatabase {
     readonly categories = new Map<string, CategoryRow>();
     readonly transactions = new Map<string, TransactionRow>();
     readonly transfers = new Map<string, TransferRow>();
+    readonly budgets = new Map<string, BudgetRow>();
     readonly idempotencyKeys = new Map<string, IdempotencyRecord>();
 }
