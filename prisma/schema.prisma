@@ -1,0 +1,99 @@
+// The schema of docs/#2/spec.md ("Data, queries and failures"), model by model. Prisma cannot
+// express the CHECK constraints; they are SQL in the first migration (prisma/migrations).
+// Amounts are BigInt minor units (ADR 0004); the generated client is not in git (ADR 0009).
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/storage/generated"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id           String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email        String     @unique
+  passwordHash String     @map("password_hash")
+  accounts     Account[]
+  categories   Category[]
+
+  @@map("users")
+}
+
+model Account {
+  id            String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId        String        @map("user_id") @db.Uuid
+  name          String
+  currency      String        @db.Char(3)
+  archivedAt    DateTime?     @map("archived_at") @db.Timestamptz(3)
+  user          User          @relation(fields: [userId], references: [id])
+  transactions  Transaction[]
+  transfersFrom Transfer[]    @relation("TransferFrom")
+  transfersTo   Transfer[]    @relation("TransferTo")
+
+  @@map("accounts")
+}
+
+model Category {
+  id           String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId       String        @map("user_id") @db.Uuid
+  name         String
+  kind         String
+  user         User          @relation(fields: [userId], references: [id])
+  transactions Transaction[]
+  budgets      Budget[]
+
+  @@map("categories")
+}
+
+model Transaction {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  accountId   String   @map("account_id") @db.Uuid
+  categoryId  String   @map("category_id") @db.Uuid
+  amountMinor BigInt   @map("amount_minor")
+  occurredAt  DateTime @map("occurred_at") @db.Timestamptz(3)
+  note        String?
+  account     Account  @relation(fields: [accountId], references: [id])
+  category    Category @relation(fields: [categoryId], references: [id])
+
+  // The keyset of the list per account: newest first, ID breaking ties.
+  @@index([accountId, occurredAt(sort: Desc), id(sort: Desc)])
+  @@map("transactions")
+}
+
+model Transfer {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  fromAccountId String   @map("from_account_id") @db.Uuid
+  toAccountId   String   @map("to_account_id") @db.Uuid
+  amountMinor   BigInt   @map("amount_minor")
+  occurredAt    DateTime @map("occurred_at") @db.Timestamptz(3)
+  fromAccount   Account  @relation("TransferFrom", fields: [fromAccountId], references: [id])
+  toAccount     Account  @relation("TransferTo", fields: [toAccountId], references: [id])
+
+  @@index([fromAccountId, occurredAt])
+  @@index([toAccountId, occurredAt])
+  @@map("transfers")
+}
+
+model Budget {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  categoryId String   @map("category_id") @db.Uuid
+  month      String
+  currency   String   @db.Char(3)
+  limitMinor BigInt   @map("limit_minor")
+  category   Category @relation(fields: [categoryId], references: [id])
+
+  @@unique([categoryId, month])
+  @@map("budgets")
+}
+
+model IdempotencyKey {
+  key         String   @id
+  requestHash String   @map("request_hash")
+  statusCode  Int      @map("status_code")
+  response    Json
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@map("idempotency_keys")
+}

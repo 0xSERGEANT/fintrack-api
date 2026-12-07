@@ -8,8 +8,9 @@ export default defineConfig(
     globalIgnores(['ai/', 'dist/', 'coverage/', 'reports/']),
     js.configs.recommended,
     {
-        // Scripts run directly by Node, so Node's globals (process, console) are defined.
-        files: ['scripts/**/*.mjs'],
+        // Scripts and tool configs run directly by Node, so Node's globals (process, console) are
+        // defined.
+        files: ['scripts/**/*.mjs', 'prisma.config.mjs', 'vitest.config.js'],
         languageOptions: { globals: globals.node },
     },
     {

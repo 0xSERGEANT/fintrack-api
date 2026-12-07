@@ -1,9 +1,13 @@
 # Dependency install scripts are blocked unless listed here.
 allowBuilds:
   # Usage telemetry pulled in by swagger-ui-dist; it is not needed to serve the docs.
+  # Prisma's migration tooling (ADR 0009): the install script fetches the schema engine that
+  # `prisma migrate` runs.
+  '@prisma/engines': true
   '@scarf/scarf': false
   # Password hashing (users module); its install script picks the prebuilt native binary.
   argon2: true
+  prisma: true
 
 peerDependencyRules:
   allowedVersions:

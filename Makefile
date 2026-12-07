@@ -2,7 +2,7 @@ SHELL := bash
 .SHELLFLAGS := -eu -o pipefail -c
 .DEFAULT_GOAL := help
 
-.PHONY: help setup dev lint format typecheck deps knip test smoke unit scenarios build prepush verify hooks-demo deps-demo report db-up db-down
+.PHONY: help setup dev lint format typecheck deps knip test smoke unit scenarios build prepush verify hooks-demo deps-demo report db-up db-down db-migrate db-reset test-db
 
 help: ## Show available targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  %-12s %s\n", $$1, $$2}'
@@ -65,6 +65,17 @@ db-up: ## Start PostgreSQL in Docker and wait until it is healthy
 
 db-down: ## Stop PostgreSQL; the data stays in the Docker volume
 	docker compose down
+
+db-migrate: ## Apply the migrations of prisma/migrations to the database of DATABASE_URL
+	pnpm exec prisma migrate deploy
+
+db-reset: ## Delete the local database and its volume, start it again and migrate it
+	docker compose down --volumes
+	$(MAKE) db-up
+	$(MAKE) db-migrate
+
+test-db: ## Run the tests that need PostgreSQL (T2-AC-4; the database must be up and migrated)
+	DB_TESTS=1 pnpm exec vitest run tests/db --no-file-parallelism
 
 report: ## Write docs/#T/report.md from fresh runs of every check (make report T=1)
 	@test -n "$(T)" || { echo "usage: make report T=<task number>" >&2; exit 2; }
