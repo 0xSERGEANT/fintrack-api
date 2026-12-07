@@ -10,12 +10,14 @@ import {
 import { databaseUrl } from '../support/database.js';
 
 const ROUNDS = 8;
+/** A storm of retries takes longer than the 5 s that a test gets by default. */
+const STORM_MS = 60_000;
 const AT = '2026-10-21T10:00:00Z';
 
 /** What a client may be told while requests race: done, refused by a rule, or "try again". */
 const OUTCOMES = new Set([201, 204, 409, 503]);
 
-describe('T2-AC-4 consistency under concurrency', () => {
+describe('T2-AC-4 consistency under concurrency', { timeout: STORM_MS }, () => {
     let api: Api;
     let income: string;
     let expense: string;
@@ -58,25 +60,29 @@ describe('T2-AC-4 consistency under concurrency', () => {
         return replies.filter((reply) => reply.statusCode < 300).length;
     }
 
-    it('never archives an account that a movement reaches at the same time', async () => {
-        for (let round = 0; round < ROUNDS; round += 1) {
-            const account = await openAccount(api);
+    it(
+        'never archives an account that a movement reaches at the same time',
+        async () => {
+            for (let round = 0; round < ROUNDS; round += 1) {
+                const account = await openAccount(api);
 
-            const [deposit, closing] = await Promise.all([
-                record(account, income, '100'),
-                archive(account),
-            ]);
+                const [deposit, closing] = await Promise.all([
+                    record(account, income, '100'),
+                    archive(account),
+                ]);
 
-            done([deposit, closing]);
-            const archived = (await archivedAt(account)) !== null;
-            // Either the deposit is in and the archive was refused, or the account is closed with
-            // nothing on it and the deposit was refused: never both done.
-            expect(deposit.statusCode === 201 && closing.statusCode === 204).toBe(false);
-            if (archived) {
-                expect(await balanceOf(api, account)).toBe('0');
+                done([deposit, closing]);
+                const archived = (await archivedAt(account)) !== null;
+                // Either the deposit is in and the archive was refused, or the account is closed with
+                // nothing on it and the deposit was refused: never both done.
+                expect(deposit.statusCode === 201 && closing.statusCode === 204).toBe(false);
+                if (archived) {
+                    expect(await balanceOf(api, account)).toBe('0');
+                }
             }
-        }
-    });
+        },
+        STORM_MS,
+    );
 
     it('keeps every balance equal to the movements that were done, in a mixed storm', async () => {
         for (let round = 0; round < ROUNDS; round += 1) {
@@ -115,5 +121,54 @@ describe('T2-AC-4 consistency under concurrency', () => {
                 }
             }
         }
+    });
+
+    it('commits every kind of write in the storm, not only refuses them', async () => {
+        const from = await openAccount(api);
+        const to = await openAccount(api);
+        expect((await record(from, income, '1000')).statusCode).toBe(201);
+        expect((await record(to, income, '1000')).statusCode).toBe(201);
+
+        const [moved, spent, earned] = await Promise.all([
+            Promise.all(Array.from({ length: 4 }, () => transfer(from, to, '10'))),
+            Promise.all(Array.from({ length: 4 }, () => record(from, expense, '20'))),
+            Promise.all(Array.from({ length: 4 }, () => record(to, income, '5'))),
+        ]);
+
+        for (const [kind, replies] of [
+            ['transfer', moved],
+            ['expense', spent],
+            ['income', earned],
+        ] as const) {
+            expect(done(replies), `${kind} commits`).toBeGreaterThan(0);
+        }
+    });
+
+    it('retries what conflicts: parallel deposits on one account all commit', async () => {
+        for (let round = 0; round < ROUNDS; round += 1) {
+            const account = await openAccount(api);
+
+            const replies = await Promise.all(
+                Array.from({ length: 3 }, () => record(account, income, '7')),
+            );
+
+            // With one attempt only, conflicting deposits would answer 503 instead.
+            expect(replies.map((reply) => reply.statusCode)).toEqual([201, 201, 201]);
+            expect(await balanceOf(api, account)).toBe('21');
+        }
+    });
+
+    it('does not make writes on different accounts conflict (at most 1 of 100 is 503)', async () => {
+        const accounts = await Promise.all(Array.from({ length: 100 }, () => openAccount(api)));
+
+        const replies = await Promise.all(
+            accounts.map((account, index) =>
+                index % 2 === 0 ? archive(account) : record(account, income, '5'),
+            ),
+        );
+
+        done(replies);
+        const refused = replies.filter((reply) => reply.statusCode === 503).length;
+        expect(refused).toBeLessThanOrEqual(1);
     });
 });

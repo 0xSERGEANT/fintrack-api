@@ -18,9 +18,10 @@ export class PostgresSpendingReader implements SpendingReader {
     constructor(private readonly prisma: PrismaService) {}
 
     /**
-     * One statement: the page of budgets is cut first, then each row sums the category's expenses
-     * of the month on accounts of the budget's currency. Transfers are not transactions, and a
-     * budget's category is an expense one, so every transaction of it is an expense.
+     * One statement: the page of budgets is cut first, then joined to the expenses of the month
+     * of its categories, summed per category and currency over the index of `category_id` and
+     * `occurred_at`. Transfers are not transactions, and a budget's category is an expense one,
+     * so every transaction of it is an expense.
      */
     async budgetUsage(
         userId: string,
@@ -33,22 +34,25 @@ export class PostgresSpendingReader implements SpendingReader {
                 ? Prisma.empty
                 : Prisma.sql`AND b.category_id > ${page.after[0]}::uuid`;
         const rows = await this.prisma.db.$queryRaw<UsageRow[]>(Prisma.sql`
-            SELECT b.id, b.category_id AS "categoryId", b.month, b.currency,
-                   b.limit_minor AS "limitMinor",
-                   COALESCE((
-                       SELECT SUM(t.amount_minor)
-                       FROM transactions t JOIN accounts a ON a.id = t.account_id
-                       WHERE t.category_id = b.category_id AND a.currency = b.currency
-                         AND t.occurred_at >= ${from} AND t.occurred_at < ${to}
-                   ), 0)::bigint AS spent
-            FROM (
+            WITH page AS (
                 SELECT b.id, b.category_id, b.month, b.currency, b.limit_minor
                 FROM budgets b JOIN categories c ON c.id = b.category_id
                 WHERE b.month = ${month} AND c.user_id = ${userId}::uuid ${after}
                 ORDER BY b.category_id
                 LIMIT ${page.limit + 1}
-            ) b
-            ORDER BY b.category_id
+            )
+            SELECT p.id, p.category_id AS "categoryId", p.month, p.currency,
+                   p.limit_minor AS "limitMinor",
+                   COALESCE(s.spent, 0)::bigint AS spent
+            FROM page p
+            LEFT JOIN (
+                SELECT t.category_id, a.currency, SUM(t.amount_minor) AS spent
+                FROM transactions t JOIN accounts a ON a.id = t.account_id
+                WHERE t.category_id IN (SELECT category_id FROM page)
+                  AND t.occurred_at >= ${from} AND t.occurred_at < ${to}
+                GROUP BY t.category_id, a.currency
+            ) s ON s.category_id = p.category_id AND s.currency = p.currency
+            ORDER BY p.category_id
         `);
         const { items, nextCursor } = toPage(rows, page.limit, (row) => [row.categoryId]);
         return {

@@ -5,6 +5,9 @@ import { APP_CONFIG, type AppConfig } from '../common/index.js';
 import { Prisma, PrismaClient } from './generated/client.js';
 import { SqlCounter } from './sql-counter.js';
 
+/** How long after the server's statement timeout the client stops waiting for a silent server. */
+const CLIENT_GRACE_MS = 500;
+
 /** What a postgres adapter queries with: the transaction of the running use case, or the pool. */
 export type Db = PrismaClient | Prisma.TransactionClient;
 
@@ -30,13 +33,16 @@ export class PrismaService implements OnModuleDestroy {
                 connectionString: database.url,
                 connectionTimeoutMillis: database.connectTimeoutMs,
                 statement_timeout: database.statementTimeoutMs,
+                // The server cancels a slow statement, but a silent server cannot: the client
+                // gives up half a second later, so a read is 503 within the statement timeout + 1 s.
+                query_timeout: database.statementTimeoutMs + CLIENT_GRACE_MS,
                 max: database.poolMax,
             }),
             log: [{ emit: 'event', level: 'query' }],
         });
         if (config.nodeEnv !== 'production') {
             this.client.$on('query', (event) => {
-                counter.record(event.query);
+                counter.record(event.query, event.params);
             });
         }
     }

@@ -63,8 +63,13 @@ export class TransactionsService {
         return this.runner.run(() =>
             replayOrRun(this.idempotency, idempotencyKey, hash, async () => {
                 const account = await this.accounts.requireActive(userId, input.accountId);
-                await this.categories.require(userId, input.categoryId);
+                const category = await this.categories.require(userId, input.categoryId);
                 const transaction = newTransaction(account, input);
+                const change = transaction.amount.amountMinor;
+                await this.accounts.requireRoom(
+                    account,
+                    category.kind === 'income' ? change : -change,
+                );
                 await this.transactions.add(transaction);
                 return toTransactionView(transaction);
             }),

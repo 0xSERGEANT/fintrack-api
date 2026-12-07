@@ -2,7 +2,10 @@ import { randomUUID } from 'node:crypto';
 import type pg from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { loadConfig, UnavailableError } from '../../src/common/index.js';
-import { PostgresTransactionRunner } from '../../src/storage/postgres-transaction-runner.js';
+import {
+    MAX_ATTEMPTS,
+    PostgresTransactionRunner,
+} from '../../src/storage/postgres-transaction-runner.js';
 import { PrismaService } from '../../src/storage/prisma.service.js';
 import { SqlCounter } from '../../src/storage/sql-counter.js';
 import { connect, databaseUrl, truncateAll } from '../support/database.js';
@@ -90,7 +93,7 @@ describe('T2-AC-4 retries of the transaction runner', () => {
             .run(useCase('never-committed', () => true, attempts))
             .catch((error: unknown) => error);
 
-        expect(attempts.count).toBe(3);
+        expect(attempts.count).toBe(MAX_ATTEMPTS);
         expect(failure).toBeInstanceOf(UnavailableError);
         expect(failure).toMatchObject({ code: 'write_conflict', retryAfterSeconds: 5 });
         expect(await keysInDatabase()).toBe(0);

@@ -1,6 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
     ConflictError,
+    MAX_MINOR,
+    MIN_MINOR,
     Money,
     NotFoundError,
     type Page,
@@ -69,6 +71,22 @@ export class AccountsService {
             throw new ConflictError('account_archived', `Account ${id} is archived`);
         }
         return account;
+    }
+
+    /**
+     * For transactions and transfers: the movement `change` (minor units, negative takes money
+     * out) must not take the balance outside the range of the amount (409), because a balance
+     * that no answer can show would break every read of the account. Call it inside the
+     * transaction of the write, after `requireActive`.
+     */
+    async requireRoom(account: Account, change: bigint): Promise<void> {
+        const after = (await this.balances.balanceOf(account)).amountMinor + change;
+        if (after < MIN_MINOR || after > MAX_MINOR) {
+            throw new ConflictError(
+                'balance_out_of_range',
+                `The movement takes the balance of account ${account.id} out of range`,
+            );
+        }
     }
 
     private async get(userId: string, id: string): Promise<Account> {

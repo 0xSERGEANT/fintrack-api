@@ -11,6 +11,12 @@ import { Observable, tap } from 'rxjs';
 /** The response header that carries the count, outside production only (docs/#2/spec.md, T2-AC-3). */
 export const SQL_COUNT_HEADER = 'x-sql-count';
 
+/** A statement as the client sent it: the text with its $1 placeholders, and the arguments. */
+export interface Statement {
+    readonly sql: string;
+    readonly params: unknown[];
+}
+
 /** Statements that only frame a transaction: the spec counts the SQL of the use case, not these. */
 const FRAMING = /^\s*(begin|commit|rollback|savepoint|release|set\s+transaction)\b/i;
 
@@ -23,8 +29,21 @@ const FRAMING = /^\s*(begin|commit|rollback|savepoint|release|set\s+transaction)
 export class SqlCounter {
     private readonly requests = new AsyncLocalStorage<{ statements: number }>();
 
+    private readonly watchers = new Set<(statement: Statement) => void>();
+
+    /** Tells every statement the client sends, with its arguments, until the returned stop is called. */
+    watch(watcher: (statement: Statement) => void): () => void {
+        this.watchers.add(watcher);
+        return () => {
+            this.watchers.delete(watcher);
+        };
+    }
+
     /** Called for every statement the client sends; counts it for the request that caused it. */
-    record(sql: string): void {
+    record(sql: string, params = '[]'): void {
+        for (const watcher of this.watchers) {
+            watcher({ sql, params: JSON.parse(params) as unknown[] });
+        }
         const request = this.requests.getStore();
         if (request !== undefined && !FRAMING.test(sql)) {
             request.statements += 1;

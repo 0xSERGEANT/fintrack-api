@@ -46,8 +46,9 @@ and the key row commits or rolls back with the write.
 - Good, because a crash leaves neither the key nor the record.
 - Good, because repositories take no transaction argument: they use the one in the
   `AsyncLocalStorage`.
-- Bad, because conflicts are routine and some are false positives; after 3 attempts the client
-  gets 503.
+- Bad, because conflicts are routine and some are false positives (PostgreSQL locks pages of small
+  tables, so unrelated accounts conflict); after 5 attempts, with a backoff that doubles from 50 ms,
+  the client gets 503.
 - Bad, because a transaction function runs again: it must have no effect outside the database.
 - Bad, because a repository called outside the runner silently writes outside a transaction.
 - Bad, because retry detection depends on two Prisma error shapes.
@@ -64,5 +65,7 @@ Pros and cons of the rejected options:
 
 ## Confirmation
 
-T2-AC-4 (parallel transfers, expenses and archiving, then the invariants) and T2-AC-5 (repeat,
-parallel repeat, other body) run on PostgreSQL in `make test-db`, part of `make verify-db`.
+T2-AC-4 (parallel transfers, expenses and archiving, then the invariants; every kind of write
+commits; at most 1 of 100 unrelated writes is 503) and T2-AC-5 (repeat, parallel repeat, other
+body) run on PostgreSQL in `make test-db`, part of `make verify-db`. They were revised after the
+[audit](../docs/%232/audit.md): with 3 attempts 4-7 % of unrelated writes were 503.

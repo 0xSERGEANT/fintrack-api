@@ -59,6 +59,9 @@ model Transaction {
 
   // The keyset of the list per account: newest first, ID breaking ties.
   @@index([accountId, occurredAt(sort: Desc), id(sort: Desc)])
+  // The spending of a category in a month (budgets), and the list of all accounts, newest first.
+  @@index([categoryId, occurredAt])
+  @@index([occurredAt(sort: Desc), id(sort: Desc)])
   @@map("transactions")
 }
 
@@ -73,6 +76,8 @@ model Transfer {
 
   @@index([fromAccountId, occurredAt])
   @@index([toAccountId, occurredAt])
+  // The list of all transfers, newest first.
+  @@index([occurredAt(sort: Desc), id(sort: Desc)])
   @@map("transfers")
 }
 

@@ -25,9 +25,10 @@ const BUDGET: Record<string, number> = {
     'create account': 1,
     'create category': 1,
     'archive account': 3,
-    // key, the parents (S6: account, category; S7: two accounts, one statement each), insert, key.
-    'create transaction': 5,
-    'create transfer': 5,
+    // key, the parents (S6: account, category; S7: two accounts), a balance read for each
+    // account that takes money (S6: 1, S7: 2), insert, key.
+    'create transaction': 6,
+    'create transfer': 7,
     'set budget': 2,
 };
 

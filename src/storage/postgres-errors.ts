@@ -43,7 +43,7 @@ const UNAVAILABLE_KINDS = new Set([
 
 /** The pool of `pg` raises plain errors, without a code, for a lost or slow connection. */
 const UNAVAILABLE_MESSAGE =
-    /connection terminated|timeout exceeded when trying to connect|can't reach database server/i;
+    /connection terminated|timeout exceeded when trying to connect|query read timeout|can't reach database server/i;
 
 const CONNECTION_EXCEPTION = /^08[0-9A-Z]{3}$/;
 const MAX_DEPTH = 6;

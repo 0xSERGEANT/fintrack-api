@@ -26,8 +26,11 @@ fi
 
 PORT="${FAILURE_DEMO_PORT:-3217}"
 BASE="http://127.0.0.1:$PORT"
-# The longest a client waits for the 503 (docs/#2/spec.md: connect timeout 2 s, within 3 s).
+# The longest a client waits for the 503 (docs/#2/spec.md): 3 s when the database is down, and the
+# statement timeout plus 1 s when it is silent.
 LIMIT_SECONDS=3
+STATEMENT_TIMEOUT_SECONDS=5
+SILENT_LIMIT_SECONDS=$((STATEMENT_TIMEOUT_SECONDS + 1))
 EMAIL="failure-demo@example.com"
 PASSWORD="failure-demo-password"
 
@@ -39,6 +42,7 @@ cleanup() {
         kill "$app_pid" 2>/dev/null || true
     fi
     # Leave the database running, as it was found, and without the demo's user and accounts.
+    docker compose unpause db >/dev/null 2>&1 || true
     docker compose up -d --wait db >/dev/null 2>&1 || true
     docker compose exec -T db psql -q -U "${POSTGRES_USER:-fintrack}" -d "${POSTGRES_DB:-fintrack}"         -c "DELETE FROM accounts WHERE user_id IN (SELECT id FROM users WHERE email = '$EMAIL')"         -c "DELETE FROM users WHERE email = '$EMAIL'" >/dev/null 2>&1 || true
     rm -rf "$WORK"
@@ -107,6 +111,7 @@ wait_for() {
 log "failure-demo: the application against its database, stopped and started again"
 
 NODE_ENV=production LOG_LEVEL=info PORT="$PORT" HOST=127.0.0.1 STORAGE=postgres \
+    DB_STATEMENT_TIMEOUT_MS=$((STATEMENT_TIMEOUT_SECONDS * 1000)) \
     JWT_SECRET="failure-demo-secret-0123456789abcdef" JWT_TTL_SECONDS=3600 \
     SEED_EMAIL="$EMAIL" SEED_PASSWORD="$PASSWORD" \
     node dist/main.js >"$LOG" 2>&1 &
@@ -131,7 +136,24 @@ request ready_before "$BASE/health/ready"
 expect "GET /health/ready answers 200" "GET /health/ready answers $(status_of ready_before), expected 200"     test "$(status_of ready_before)" = 200
 
 log ""
-log "2. database stopped (docker compose stop db)"
+log "2. database paused, so it is silent and does not refuse (docker compose pause db)"
+docker compose pause db >/dev/null
+request silent "${AUTH[@]}" "$BASE/accounts"
+expect "GET /accounts answers 503" "GET /accounts answers $(status_of silent), expected 503"     test "$(status_of silent)" = 503
+expect "the answer carries Retry-After: 5" "Retry-After is '$(retry_of silent)', expected 5"     test "$(retry_of silent)" = 5
+expect "the answer came in $(time_of silent) s, within $SILENT_LIMIT_SECONDS s"     "the answer took $(time_of silent) s, more than $SILENT_LIMIT_SECONDS s"     awk -v t="$(time_of silent)" -v l="$SILENT_LIMIT_SECONDS" 'BEGIN { exit !(t <= l) }'
+request silent_write "${AUTH[@]}" -X POST "$BASE/accounts" -H 'content-type: application/json'     -d '{"name":"Silent","currency":"UAH"}'
+expect "POST /accounts answers 503" "POST /accounts answers $(status_of silent_write), expected 503"     test "$(status_of silent_write)" = 503
+docker compose unpause db >/dev/null
+unpaused() {
+    request unpaused "${AUTH[@]}" "$BASE/accounts"
+    [[ "$(status_of unpaused)" == 200 ]]
+}
+wait_for 15 unpaused || true
+expect "GET /accounts answers 200 once it is resumed" "GET /accounts answers $(status_of unpaused), expected 200"     test "$(status_of unpaused)" = 200
+
+log ""
+log "3. database stopped (docker compose stop db)"
 docker compose stop db >/dev/null
 request down "${AUTH[@]}" "$BASE/accounts"
 expect "GET /accounts answers 503" "GET /accounts answers $(status_of down), expected 503"     test "$(status_of down)" = 503
@@ -146,7 +168,7 @@ request ready_down "$BASE/health/ready"
 expect "GET /health/ready (readiness) answers 503" "GET /health/ready answers $(status_of ready_down), expected 503"     test "$(status_of ready_down)" = 503
 
 log ""
-log "3. database started again (docker compose up), the application is not restarted"
+log "4. database started again (docker compose up), the application is not restarted"
 docker compose up -d --wait db >/dev/null
 back() {
     request after "${AUTH[@]}" "$BASE/accounts"
@@ -161,10 +183,10 @@ expect "POST /accounts answers 201 again" "POST /accounts answers $(status_of wr
 expect "the same process (pid $app_pid) served both" "the application process is gone"     kill -0 "$app_pid"
 
 log ""
-log "4. what the answers and the log hold"
+log "5. what the answers and the log hold"
 leaks=0
 for pattern in 'SELECT ' 'INSERT ' 'SQLSTATE' '^ +at ' 'prisma\.\$'; do
-    if grep -Eqi -- "$pattern" "$LOG" "$WORK/down.body" "$WORK/write_down.body"; then
+    if grep -Eqi -- "$pattern" "$LOG" "$WORK/down.body" "$WORK/write_down.body" "$WORK/silent.body"; then
         log "      found /$pattern/"
         leaks=$((leaks + 1))
     fi

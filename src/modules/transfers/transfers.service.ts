@@ -54,6 +54,8 @@ export class TransfersService {
                 const from = await this.accounts.requireActive(userId, input.fromAccountId);
                 const to = await this.accounts.requireActive(userId, input.toAccountId);
                 const transfer = newTransfer(from, to, input);
+                await this.accounts.requireRoom(from, -transfer.amount.amountMinor);
+                await this.accounts.requireRoom(to, transfer.amount.amountMinor);
                 await this.transfers.add(transfer);
                 return toTransferView(transfer);
             }),

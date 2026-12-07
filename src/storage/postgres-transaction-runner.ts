@@ -5,7 +5,7 @@ import { isRetryable, mapStorageError } from './postgres-errors.js';
 import { PrismaService } from './prisma.service.js';
 
 /** The attempts a use case gets, and the pause between them (docs/#2/spec.md, ADR 0010). */
-const MAX_ATTEMPTS = 3;
+export const MAX_ATTEMPTS = 5;
 const BACKOFF_MS = 50;
 
 /**
@@ -33,8 +33,10 @@ export class PostgresTransactionRunner extends TransactionRunner {
                 if (attempt >= MAX_ATTEMPTS || !isRetryable(error)) {
                     throw mapStorageError(error);
                 }
-                // A little jitter, so parallel losers do not collide again in step.
-                await sleep(BACKOFF_MS + Math.floor(Math.random() * BACKOFF_MS));
+                // The pause doubles with each attempt, and its jitter keeps parallel losers from
+                // colliding again in step: a burst of writers thins out instead of starving.
+                const pause = BACKOFF_MS * 2 ** (attempt - 1);
+                await sleep(pause + Math.floor(Math.random() * pause));
             }
         }
     }
