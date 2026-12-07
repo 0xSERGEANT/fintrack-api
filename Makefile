@@ -2,7 +2,7 @@ SHELL := bash
 .SHELLFLAGS := -eu -o pipefail -c
 .DEFAULT_GOAL := help
 
-.PHONY: help setup dev lint format typecheck deps knip test smoke unit scenarios build prepush verify hooks-demo deps-demo report db-up db-down db-migrate db-reset test-db generate
+.PHONY: help setup dev lint format typecheck deps knip test smoke unit scenarios build prepush verify hooks-demo deps-demo report db-up db-down db-migrate db-reset test-db scenarios-db verify-db generate
 
 help: ## Show available targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  %-12s %s\n", $$1, $$2}'
@@ -78,8 +78,14 @@ db-reset: ## Delete the local database and its volume, start it again and migrat
 	$(MAKE) db-up
 	$(MAKE) db-migrate
 
-test-db: ## Run the tests that need PostgreSQL (T2-AC-4; the database must be up and migrated)
+test-db: ## Run the tests that need PostgreSQL (T2-AC-3, T2-AC-4; the database must be up and migrated)
 	DB_TESTS=1 pnpm exec vitest run tests/db --no-file-parallelism
+
+# The same files as `make scenarios`, unchanged; each file starts from an emptied, migrated database.
+scenarios-db: generate ## Run the scenarios S1-S9 on PostgreSQL (T2-AC-2; the database must be up and migrated)
+	STORAGE=postgres pnpm exec vitest run tests/scenarios --no-file-parallelism
+
+verify-db: db-up db-migrate scenarios-db test-db ## Start and migrate PostgreSQL, then run the scenarios and the tests that need it
 
 report: ## Write docs/#T/report.md from fresh runs of every check (make report T=1)
 	@test -n "$(T)" || { echo "usage: make report T=<task number>" >&2; exit 2; }

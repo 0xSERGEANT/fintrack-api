@@ -97,7 +97,7 @@ export class Api {
  * the environment (`STORAGE`), everything else is fixed, and the owner is signed in.
  */
 export async function startApp(env: Record<string, string> = {}): Promise<Api> {
-    const storage = process.env.STORAGE ?? 'memory';
+    const storage = env.STORAGE ?? process.env.STORAGE ?? 'memory';
     if (storage === 'postgres') {
         // Files run one after the other against one database, each from a clean one.
         await resetDatabase();

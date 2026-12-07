@@ -1,4 +1,5 @@
-import { type DynamicModule, Global, Module } from '@nestjs/common';
+import { type DynamicModule, Global, Module, type Provider } from '@nestjs/common';
+import { APP_INTERCEPTOR } from '@nestjs/core';
 import { type AppConfig, IdempotencyStore, TransactionRunner } from '../common/index.js';
 import { MemoryDatabase } from './memory-database.js';
 import { MemoryIdempotencyStore } from './memory-idempotency-store.js';
@@ -6,6 +7,7 @@ import { MemoryTransactionRunner } from './memory-transaction-runner.js';
 import { PostgresIdempotencyStore } from './postgres-idempotency-store.js';
 import { PostgresTransactionRunner } from './postgres-transaction-runner.js';
 import { PrismaService } from './prisma.service.js';
+import { SqlCounter, SqlCountInterceptor } from './sql-counter.js';
 
 @Global()
 @Module({})
@@ -18,11 +20,18 @@ export class StorageModule {
      */
     static register(config: AppConfig): DynamicModule {
         const postgres = config.storage === 'postgres';
+        // The count of SQL statements per request is a development and test tool (T2-AC-3).
+        const counting: Provider[] =
+            config.nodeEnv === 'production'
+                ? []
+                : [{ provide: APP_INTERCEPTOR, useClass: SqlCountInterceptor }];
         return {
             module: StorageModule,
             providers: postgres
                 ? [
+                      SqlCounter,
                       PrismaService,
+                      ...counting,
                       { provide: TransactionRunner, useClass: PostgresTransactionRunner },
                       { provide: IdempotencyStore, useClass: PostgresIdempotencyStore },
                   ]

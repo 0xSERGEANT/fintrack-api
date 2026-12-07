@@ -7,6 +7,16 @@ import type {
     TransactionRepository,
 } from '../../ports/transaction.repository.js';
 
+interface TransactionRow {
+    id: string;
+    accountId: string;
+    categoryId: string;
+    amountMinor: bigint;
+    occurredAt: Date;
+    note: string | null;
+    currency: string;
+}
+
 @Injectable()
 export class PostgresTransactionRepository implements TransactionRepository {
     constructor(private readonly prisma: PrismaService) {}
@@ -26,35 +36,37 @@ export class PostgresTransactionRepository implements TransactionRepository {
 
     /**
      * One statement, joined to the account for its currency and its owner: the keyset
-     * `(occurred_at, id) < (after)` over the index of the list, whatever the page depth.
+     * `(occurred_at, id) < (after)` over the index of the list, whatever the page depth. Written
+     * as SQL because Prisma's `include` would send a second statement for the accounts.
      */
     async list(
         userId: string,
         filter: TransactionFilter,
         page: PageRequest,
     ): Promise<Page<Transaction>> {
-        const [seenAt, seenId] = page.after ?? [];
-        const where: Prisma.TransactionWhereInput = { account: { userId } };
-        if (filter.accountId !== undefined) {
-            where.accountId = filter.accountId;
-        }
-        if (seenAt !== undefined && seenId !== undefined) {
-            where.OR = [
-                { occurredAt: { lt: new Date(seenAt) } },
-                { occurredAt: new Date(seenAt), id: { lt: seenId } },
-            ];
-        }
-        const rows = await this.prisma.db.transaction.findMany({
-            where,
-            orderBy: [{ occurredAt: 'desc' }, { id: 'desc' }],
-            take: page.limit + 1,
-            include: { account: { select: { currency: true } } },
-        });
+        const onAccount =
+            filter.accountId === undefined
+                ? Prisma.empty
+                : Prisma.sql`AND t.account_id = ${filter.accountId}::uuid`;
+        const after =
+            page.after === null
+                ? Prisma.empty
+                : Prisma.sql`AND (t.occurred_at, t.id) < (${page.after[0]}::timestamptz, ${page.after[1]}::uuid)`;
+        const rows = await this.prisma.db.$queryRaw<TransactionRow[]>(Prisma.sql`
+            SELECT t.id, t.account_id AS "accountId", t.category_id AS "categoryId",
+                   t.amount_minor AS "amountMinor", t.occurred_at AS "occurredAt", t.note,
+                   a.currency
+            FROM transactions t
+            JOIN accounts a ON a.id = t.account_id
+            WHERE a.user_id = ${userId}::uuid ${onAccount} ${after}
+            ORDER BY t.occurred_at DESC, t.id DESC
+            LIMIT ${page.limit + 1}
+        `);
         const transactions = rows.map((row): Transaction => ({
             id: row.id,
             accountId: row.accountId,
             categoryId: row.categoryId,
-            amount: Money.of(row.amountMinor, row.account.currency),
+            amount: Money.of(row.amountMinor, row.currency),
             occurredAt: row.occurredAt,
             note: row.note,
         }));

@@ -4,6 +4,15 @@ import { Prisma, PrismaService } from '../../../../storage/index.js';
 import type { Transfer } from '../../domain/transfer.js';
 import type { TransferRepository } from '../../ports/transfer.repository.js';
 
+interface TransferRow {
+    id: string;
+    fromAccountId: string;
+    toAccountId: string;
+    amountMinor: bigint;
+    occurredAt: Date;
+    currency: string;
+}
+
 @Injectable()
 export class PostgresTransferRepository implements TransferRepository {
     constructor(private readonly prisma: PrismaService) {}
@@ -20,27 +29,29 @@ export class PostgresTransferRepository implements TransferRepository {
         });
     }
 
-    /** One statement, joined to the source account for its currency and its owner. */
+    /**
+     * One statement, joined to the source account for its currency and its owner. Written as SQL
+     * because Prisma's `include` would send a second statement for the accounts.
+     */
     async list(userId: string, page: PageRequest): Promise<Page<Transfer>> {
-        const [seenAt, seenId] = page.after ?? [];
-        const where: Prisma.TransferWhereInput = { fromAccount: { userId } };
-        if (seenAt !== undefined && seenId !== undefined) {
-            where.OR = [
-                { occurredAt: { lt: new Date(seenAt) } },
-                { occurredAt: new Date(seenAt), id: { lt: seenId } },
-            ];
-        }
-        const rows = await this.prisma.db.transfer.findMany({
-            where,
-            orderBy: [{ occurredAt: 'desc' }, { id: 'desc' }],
-            take: page.limit + 1,
-            include: { fromAccount: { select: { currency: true } } },
-        });
+        const after =
+            page.after === null
+                ? Prisma.empty
+                : Prisma.sql`AND (t.occurred_at, t.id) < (${page.after[0]}::timestamptz, ${page.after[1]}::uuid)`;
+        const rows = await this.prisma.db.$queryRaw<TransferRow[]>(Prisma.sql`
+            SELECT t.id, t.from_account_id AS "fromAccountId", t.to_account_id AS "toAccountId",
+                   t.amount_minor AS "amountMinor", t.occurred_at AS "occurredAt", a.currency
+            FROM transfers t
+            JOIN accounts a ON a.id = t.from_account_id
+            WHERE a.user_id = ${userId}::uuid ${after}
+            ORDER BY t.occurred_at DESC, t.id DESC
+            LIMIT ${page.limit + 1}
+        `);
         const transfers = rows.map((row): Transfer => ({
             id: row.id,
             fromAccountId: row.fromAccountId,
             toAccountId: row.toAccountId,
-            amount: Money.of(row.amountMinor, row.fromAccount.currency),
+            amount: Money.of(row.amountMinor, row.currency),
             occurredAt: row.occurredAt,
         }));
         return toPage(transfers, page.limit, (row) => [row.occurredAt.toISOString(), row.id]);

@@ -108,7 +108,7 @@ accounts, one currency, expense category, zero balance.
 | S3, S5-S7 lists | select with aggregate       | 1     | no          |
 | S3, S5 create   | insert                      | 1     | yes         |
 | S4              | select, aggregate, update   | 3     | yes         |
-| S6, S7 create   | key, parents, insert, key   | 4     | yes         |
+| S6, S7 create   | key, 2 parents, insert, key | 5     | yes         |
 | S8              | category, upsert; one join  | 2; 1  | yes; no     |
 | S9              | account, opening, movements | 3     | snapshot    |
 

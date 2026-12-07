@@ -3,6 +3,7 @@ import { Inject, Injectable, type OnModuleDestroy } from '@nestjs/common';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { APP_CONFIG, type AppConfig } from '../common/index.js';
 import { Prisma, PrismaClient } from './generated/client.js';
+import { SqlCounter } from './sql-counter.js';
 
 /** What a postgres adapter queries with: the transaction of the running use case, or the pool. */
 export type Db = PrismaClient | Prisma.TransactionClient;
@@ -16,10 +17,10 @@ export type Db = PrismaClient | Prisma.TransactionClient;
  */
 @Injectable()
 export class PrismaService implements OnModuleDestroy {
-    private readonly client: PrismaClient;
+    private readonly client: PrismaClient<'query'>;
     private readonly open = new AsyncLocalStorage<Prisma.TransactionClient>();
 
-    constructor(@Inject(APP_CONFIG) config: AppConfig) {
+    constructor(@Inject(APP_CONFIG) config: AppConfig, counter: SqlCounter) {
         const database = config.database;
         if (database === null) {
             throw new Error('PrismaService needs STORAGE=postgres and a DATABASE_URL');
@@ -31,7 +32,13 @@ export class PrismaService implements OnModuleDestroy {
                 statement_timeout: database.statementTimeoutMs,
                 max: database.poolMax,
             }),
+            log: [{ emit: 'event', level: 'query' }],
         });
+        if (config.nodeEnv !== 'production') {
+            this.client.$on('query', (event) => {
+                counter.record(event.query);
+            });
+        }
     }
 
     get db(): Db {
