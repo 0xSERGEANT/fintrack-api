@@ -141,7 +141,7 @@ module.exports = {
     options: {
         doNotFollow: { path: 'node_modules' },
         // The generated Prisma client (not in git) is a tool's output, not code to review.
-        exclude: { path: '^src/storage/generated/' },
+        exclude: { path: '^src/(storage/generated/|health/build-info\\.generated\\.ts)' },
         // Type-only imports count too: a boundary is about what a module knows, not what runs.
         tsPreCompilationDeps: true,
         tsConfig: { fileName: 'tsconfig.json' },

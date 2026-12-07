@@ -54,6 +54,7 @@ const PRODUCTION_SECRETS = {
     JWT_TTL_SECONDS: '3600',
     SEED_EMAIL: 'owner@example.com',
     SEED_PASSWORD: 'production-test-password',
+    DATABASE_URL: 'postgresql://user:secret@127.0.0.1:5433/fintrack',
 };
 
 describe('T1-AC-5 application', () => {
@@ -86,7 +87,7 @@ describe('T1-AC-5 application', () => {
         let token: string;
 
         beforeAll(async () => {
-            const config = loadConfig({ NODE_ENV: 'test', LOG_LEVEL: 'silent' });
+            const config = loadConfig({ NODE_ENV: 'test', LOG_LEVEL: 'silent', STORAGE: 'memory' });
             app = await createApp(config);
             await app.init();
             await app.getHttpAdapter().getInstance().ready();

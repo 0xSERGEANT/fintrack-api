@@ -60,8 +60,9 @@ hooks-demo: ## Show in a temporary clone that git hooks block bad commits (repor
 deps-demo: ## Break each module boundary rule once and show the check fails (reports/deps-demo.txt)
 	bash scripts/deps-demo.sh
 
-generate: ## Generate the Prisma client from prisma/schema.prisma into src/storage/generated (not in git)
+generate: ## Generate the Prisma client and the build info (sha of /version); neither is in git
 	pnpm exec prisma generate
+	node scripts/write-build-info.mjs
 
 db-up: ## Start PostgreSQL in Docker and wait until it is healthy
 	docker compose up -d --wait db

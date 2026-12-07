@@ -10,7 +10,7 @@
         "node": ">=24"
     },
     "scripts": {
-        "prepare": "husky && prisma generate"
+        "prepare": "husky && prisma generate && node scripts/write-build-info.mjs"
     },
     "dependencies": {
         "@fastify/helmet": "13.2.0",

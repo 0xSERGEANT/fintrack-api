@@ -8,14 +8,21 @@ and acceptance criteria come before the code, and the code is then verified agai
 ## Quick start
 
 ```bash
+cp .env.example .env
 make setup
+make db-up db-migrate
 make dev
 ```
 
-The API listens on <http://localhost:3000>: `/health` answers 200, and the OpenAPI reference is
-at <http://localhost:3000/docs> (JSON at `/docs-json`). Sign in with `POST /auth/login` as the seeded
-user (`SEED_EMAIL` and `SEED_PASSWORD` of [.env.example](.env.example)); every other route needs
-the access token as a Bearer header. Data lives in memory until the database arrives.
+`make db-up` needs Docker; it starts PostgreSQL 17, and `make db-migrate` creates its tables. Data
+lives in PostgreSQL (`STORAGE=postgres`, the default, with `DATABASE_URL` of
+[.env.example](.env.example)). To try the API without Docker, run `STORAGE=memory make dev`: the data
+is then lost on restart, and memory storage is refused when `NODE_ENV` is `production`.
+
+The API listens on <http://localhost:3000>: `/health` answers 200, `/version` returns the commit sha
+the build was made from, and the OpenAPI reference is at <http://localhost:3000/docs> (JSON at
+`/docs-json`). Sign in with `POST /auth/login` as the seeded user (`SEED_EMAIL` and `SEED_PASSWORD`
+of [.env.example](.env.example)); every other route needs the access token as a Bearer header.
 
 ## Development
 

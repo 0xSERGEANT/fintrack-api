@@ -30,8 +30,8 @@ const envSchema = z
             ),
         THROTTLE_LIMIT: z.coerce.number().int().min(1).default(100),
         THROTTLE_TTL_MS: z.coerce.number().int().min(1000).default(60_000),
-        // postgres becomes the default with the last task-2 commit (docs/#2/spec.md, T2-AC-7).
-        STORAGE: z.enum(['memory', 'postgres']).default('memory'),
+        // memory is for the scenarios and for trying the API without Docker (docs/#2/spec.md).
+        STORAGE: z.enum(['memory', 'postgres']).default('postgres'),
         DATABASE_URL: z.string().min(1).optional(),
         // Time to get a connection from the pool, and the longest a statement may run (spec).
         DB_CONNECT_TIMEOUT_MS: z.coerce.number().int().min(100).default(2000),
@@ -53,6 +53,13 @@ const envSchema = z
         }
         if (env.NODE_ENV !== 'production') {
             return;
+        }
+        if (env.STORAGE === 'memory') {
+            ctx.addIssue({
+                code: 'custom',
+                path: ['STORAGE'],
+                message: 'memory is refused in production, the data would be lost on restart',
+            });
         }
         for (const name of PRODUCTION_REQUIRED) {
             if (env[name] === undefined) {

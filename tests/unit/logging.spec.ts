@@ -6,7 +6,9 @@ import { loadConfig, loggingModule, REDACTED_PATHS } from '../../src/common/inde
 
 /** The options `loggingModule` hands to nestjs-pino for the given environment. */
 function pinoParams(env: Record<string, string>): Params {
-    const providers = loggingModule(loadConfig(env)).providers ?? [];
+    const providers =
+        loggingModule(loadConfig({ DATABASE_URL: 'postgresql://u:p@127.0.0.1:5433/db', ...env }))
+            .providers ?? [];
     const params = providers.find(
         (provider) => typeof provider === 'object' && provider.provide === PARAMS_PROVIDER_TOKEN,
     );
