@@ -8,6 +8,7 @@ import { PostgresIdempotencyStore } from './postgres-idempotency-store.js';
 import { PostgresTransactionRunner } from './postgres-transaction-runner.js';
 import { PrismaService } from './prisma.service.js';
 import { SqlCounter, SqlCountInterceptor } from './sql-counter.js';
+import { StorageErrorInterceptor } from './storage-error.interceptor.js';
 
 @Global()
 @Module({})
@@ -31,6 +32,7 @@ export class StorageModule {
                 ? [
                       SqlCounter,
                       PrismaService,
+                      { provide: APP_INTERCEPTOR, useClass: StorageErrorInterceptor },
                       ...counting,
                       { provide: TransactionRunner, useClass: PostgresTransactionRunner },
                       { provide: IdempotencyStore, useClass: PostgresIdempotencyStore },

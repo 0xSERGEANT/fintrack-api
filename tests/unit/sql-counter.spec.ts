@@ -2,7 +2,7 @@ import { APP_INTERCEPTOR } from '@nestjs/core';
 import { lastValueFrom, of } from 'rxjs';
 import { describe, expect, it } from 'vitest';
 import { loadConfig } from '../../src/common/index.js';
-import { SqlCounter } from '../../src/storage/sql-counter.js';
+import { SqlCounter, SqlCountInterceptor } from '../../src/storage/sql-counter.js';
 import { StorageModule } from '../../src/storage/storage.module.js';
 
 const DATABASE_URL = 'postgresql://user:secret@127.0.0.1:5433/fintrack';
@@ -20,13 +20,15 @@ function providersOf(env: Record<string, string>): unknown[] {
     return StorageModule.register(loadConfig(env)).providers ?? [];
 }
 
-const hasInterceptor = (providers: unknown[]): boolean =>
+const hasCounter = (providers: unknown[]): boolean =>
     providers.some(
         (provider) =>
             typeof provider === 'object' &&
             provider !== null &&
             'provide' in provider &&
-            provider.provide === APP_INTERCEPTOR,
+            provider.provide === APP_INTERCEPTOR &&
+            'useClass' in provider &&
+            provider.useClass === SqlCountInterceptor,
     );
 
 describe('SQL counter (T2-AC-3)', () => {
@@ -63,7 +65,7 @@ describe('SQL counter (T2-AC-3)', () => {
     });
 
     it('is registered outside production and not in production', () => {
-        expect(hasInterceptor(providersOf({ NODE_ENV: 'test', DATABASE_URL }))).toBe(true);
-        expect(hasInterceptor(providersOf(PRODUCTION))).toBe(false);
+        expect(hasCounter(providersOf({ NODE_ENV: 'test', DATABASE_URL }))).toBe(true);
+        expect(hasCounter(providersOf(PRODUCTION))).toBe(false);
     });
 });

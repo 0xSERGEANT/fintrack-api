@@ -1,9 +1,11 @@
 /**
  * Writes docs/#N/report.md: `make report T=N`.
  *
- * Runs every prerequisite of `make verify` one by one, counts the tests from Vitest's JSON report,
- * runs `make hooks-demo` and `make deps-demo`, and maps every acceptance criterion of
- * docs/#N/spec.md to the result of the check its "Verified by" line names. Only that report is
+ * Runs every prerequisite of `make verify` one by one (and of `make verify-db`, when the spec has
+ * criteria that need the database), counts the tests from the JSON report of each Vitest run, and
+ * maps every acceptance criterion of docs/#N/spec.md to the result of the check its "Verified by"
+ * line names: a test by its ID, a make target by running it. The demos in the report are the
+ * `make <name>-demo` targets that the criteria name. Only that report is
  * written; the reports of other tasks stay as they are. The exit code is non-zero if any check
  * failed, but the report is written either way.
  */
@@ -21,7 +23,9 @@ if (!/^[1-9]\d*$/.test(task)) {
 const ROOT = git(['rev-parse', '--show-toplevel']);
 const DOCS = `docs/#${task}`;
 const REPORT = path.join(ROOT, DOCS, 'report.md');
-const VITEST_JSON = 'reports/vitest.json';
+// The make targets that run Vitest; each writes its own JSON report, so their results stay apart.
+const VITEST_TARGETS = ['test', 'scenarios', 'scenarios-db', 'test-db'];
+const vitestJson = (target) => `reports/vitest-${target}.json`;
 
 function git(args) {
     return spawnSync('git', args, { cwd: process.cwd(), encoding: 'utf8' }).stdout.trim();
@@ -31,10 +35,15 @@ function git(args) {
 function make(target, env = {}) {
     const started = Date.now();
     console.log(`report: make ${target}`);
+    const flags = VITEST_TARGETS.includes(target)
+        ? {
+              VITEST_FLAGS: `--reporter=default --reporter=json --outputFile.json=${vitestJson(target)}`,
+          }
+        : {};
     const result = spawnSync('make', [target], {
         cwd: ROOT,
         encoding: 'utf8',
-        env: { ...process.env, ...env },
+        env: { ...process.env, ...flags, ...env },
     });
     return {
         ok: result.status === 0,
@@ -57,64 +66,93 @@ const dirty = git(['status', '--porcelain'])
 
 // --- make verify, step by step ----------------------------------------------------------------
 
-const verifyLine = /^verify:([^#\n]*)##/m.exec(read('Makefile'));
-if (!verifyLine) {
-    throw new Error('Makefile has no "verify: ... ##" line');
-}
-const steps = verifyLine[1].trim().split(/\s+/);
+const targetsOf = (name) => {
+    const line = new RegExp(`^${name}:([^#\n]*)(?:##|$)`, 'm').exec(read('Makefile'));
+    return line ? line[1].trim().split(/\s+/).filter(Boolean) : null;
+};
+const steps = targetsOf('verify') ?? [];
 const results = new Map();
 for (const step of steps) {
-    const env =
-        step === 'test'
-            ? {
-                  VITEST_FLAGS: `--reporter=default --reporter=json --outputFile.json=${VITEST_JSON}`,
-              }
-            : {};
-    results.set(step, make(step, env));
+    results.set(step, make(step));
 }
 results.set('verify', {
     ok: steps.every((step) => results.get(step).ok),
     seconds: steps.reduce((sum, step) => sum + results.get(step).seconds, 0),
 });
 
-// --- Tests -------------------------------------------------------------------------------------
-
-const vitest = fs.existsSync(path.join(ROOT, VITEST_JSON))
-    ? JSON.parse(read(VITEST_JSON))
-    : { numTotalTests: 0, numPassedTests: 0, numFailedTests: 0, testResults: [] };
-const testCases = vitest.testResults.flatMap((file) =>
-    file.assertionResults.map((test) => ({
-        file: path.relative(ROOT, file.name).replaceAll('\\', '/'),
-        name: [...test.ancestorTitles, test.title].join(' '),
-        passed: test.status === 'passed',
-    })),
-);
-const byFolder = new Map();
-for (const test of testCases) {
-    const folder = test.file.split('/').slice(0, 2).join('/');
-    const entry = byFolder.get(folder) ?? { total: 0, passed: 0 };
-    entry.total += 1;
-    entry.passed += test.passed ? 1 : 0;
-    byFolder.set(folder, entry);
+// `make verify-db` joins the report when the spec of the task has criteria that need the database.
+const spec = read(`${DOCS}/spec.md`);
+const dbSteps = targetsOf('verify-db') ?? [];
+const needsDatabase = dbSteps.some((step) => spec.includes(`\`make ${step}\``));
+const stepsDb = needsDatabase ? dbSteps : [];
+for (const step of stepsDb) {
+    if (!results.has(step)) {
+        results.set(step, make(step));
+    }
+}
+if (needsDatabase) {
+    results.set('verify-db', {
+        ok: stepsDb.every((step) => results.get(step).ok),
+        seconds: stepsDb.reduce((sum, step) => sum + results.get(step).seconds, 0),
+    });
 }
 
-// --- Demos -------------------------------------------------------------------------------------
+// --- Tests -------------------------------------------------------------------------------------
 
-const demos = ['hooks-demo', 'deps-demo'].map((target) => {
-    const result = make(target);
-    results.set(target, result);
-    const file = `reports/${target}.txt`;
-    const lines = fs.existsSync(path.join(ROOT, file))
-        ? read(file)
-              .split('\n')
-              .filter((line) => /^(PASS|FAIL|result:)/.test(line))
-        : [`${target} did not write ${file}`];
-    return { target, ok: result.ok, lines };
+// The runs of Vitest that happened, each with its own JSON report. Tests that were skipped do
+// not count.
+const runs = VITEST_TARGETS.filter(
+    (target) => results.has(target) && fs.existsSync(path.join(ROOT, vitestJson(target))),
+).map((target) => {
+    const json = JSON.parse(read(vitestJson(target)));
+    const cases = json.testResults.flatMap((file) =>
+        file.assertionResults
+            .filter((test) => test.status === 'passed' || test.status === 'failed')
+            .map((test) => ({
+                file: path.relative(ROOT, file.name).replaceAll('\\', '/'),
+                name: [...test.ancestorTitles, test.title].join(' '),
+                passed: test.status === 'passed',
+            })),
+    );
+    return { target, cases };
 });
+const testCases = runs.flatMap((run) => run.cases);
+const folderRows = runs.flatMap(({ target, cases }) => {
+    const byFolder = new Map();
+    for (const test of cases) {
+        const folder = test.file.split('/').slice(0, 2).join('/');
+        const entry = byFolder.get(folder) ?? { total: 0, passed: 0 };
+        entry.total += 1;
+        entry.passed += test.passed ? 1 : 0;
+        byFolder.set(folder, entry);
+    }
+    return [...byFolder].map(([folder, { total, passed }]) => ({ target, folder, total, passed }));
+});
+
+// The scenarios, file by file, on the in-memory storage and on PostgreSQL side by side.
+const scenarioFiles = (target) => {
+    const files = new Map();
+    for (const test of runs.find((run) => run.target === target)?.cases ?? []) {
+        if (test.file.startsWith('tests/scenarios/')) {
+            const entry = files.get(test.file) ?? { total: 0, passed: 0 };
+            entry.total += 1;
+            entry.passed += test.passed ? 1 : 0;
+            files.set(test.file, entry);
+        }
+    }
+    return files;
+};
+const onMemory = scenarioFiles('scenarios');
+const onPostgres = scenarioFiles('scenarios-db');
+const scenarioRows = [...new Set([...onMemory.keys(), ...onPostgres.keys()])].sort();
+const fraction = (entry) => (entry ? `${String(entry.passed)}/${String(entry.total)}` : 'not run');
+
+// SQL statements per request for 1 and for 50 rows, written by the test T2-AC-3 into this file.
+const SQL_COUNT = 'reports/sql-count.json';
+const sqlCounts = fs.existsSync(path.join(ROOT, SQL_COUNT)) ? JSON.parse(read(SQL_COUNT)) : [];
 
 // --- Acceptance criteria ----------------------------------------------------------------------
 
-const spec = read(`${DOCS}/spec.md`);
 const title = /^# (Task #\d+ - .+)$/m.exec(spec)?.[1] ?? `Task #${task}`;
 const criteriaText = spec.slice(spec.indexOf('## Acceptance criteria'));
 
@@ -170,15 +208,41 @@ if (checked.length === 0) {
 
 // --- Section -----------------------------------------------------------------------------------
 
+// The demos are the make targets that the criteria name as `make <name>-demo`.
+const demos = [...results.keys()]
+    .filter((target) => target.endsWith('-demo'))
+    .map((target) => {
+        const file = `reports/${target}.txt`;
+        const lines = fs.existsSync(path.join(ROOT, file))
+            ? read(file)
+                  .split('\n')
+                  .filter((line) => /^(PASS|FAIL|result:)/.test(line))
+            : [`${target} did not write ${file}`];
+        return { target, ok: results.get(target).ok, lines };
+    });
+
+// The sha of /version is written at build time; it must be the commit that is checked out.
+const BUILD_INFO = 'src/health/build-info.generated.ts';
+const builtSha = /BUILD_SHA = '([0-9a-f]{40})'/.exec(
+    fs.existsSync(path.join(ROOT, BUILD_INFO)) ? read(BUILD_INFO) : '',
+)?.[1];
+const headSha = git(['rev-parse', 'HEAD']);
+const versionOk = builtSha !== undefined && builtSha === headSha;
+
 const allOk =
-    results.get('verify').ok && demos.every((demo) => demo.ok) && checked.every((c) => c.ok);
+    results.get('verify').ok &&
+    (!needsDatabase || results.get('verify-db').ok) &&
+    versionOk &&
+    demos.every((demo) => demo.ok) &&
+    sqlCounts.every((row) => row.ok) &&
+    checked.every((c) => c.ok);
 const tree = dirty === 0 ? 'clean working tree' : `${String(dirty)} uncommitted paths`;
 
 const markdown = [
     `# ${title}`,
     '',
     `Generated by \`make report T=${task}\` from commit \`${sha}\` (${date}), ${tree}. Overall: **${mark(allOk)}**.`,
-    `Criteria come from [spec.md](spec.md).`,
+    `Criteria come from [spec.md](../%23${task}/spec.md).`,
     '',
     '## make verify',
     '',
@@ -189,15 +253,61 @@ const markdown = [
             `| \`make ${step}\` | ${mark(results.get(step).ok)} | ${String(results.get(step).seconds)} s |`,
     ),
     '',
+    ...(needsDatabase
+        ? [
+              '## make verify-db',
+              '',
+              '| Step | Result | Time |',
+              '| --- | --- | --- |',
+              ...stepsDb.map(
+                  (step) =>
+                      `| \`make ${step}\` | ${mark(results.get(step).ok)} | ${String(results.get(step).seconds)} s |`,
+              ),
+              '',
+          ]
+        : []),
     '## Tests',
     '',
-    `${String(vitest.numPassedTests)} of ${String(vitest.numTotalTests)} tests passed.`,
+    `${String(testCases.filter((test) => test.passed).length)} of ${String(testCases.length)} test runs passed (the scenarios run twice, once per storage).`,
     '',
-    '| Folder | Passed |',
-    '| --- | --- |',
-    ...[...byFolder].map(
-        ([folder, { total, passed }]) => `| \`${folder}\` | ${String(passed)}/${String(total)} |`,
+    '| Run | Folder | Passed |',
+    '| --- | --- | --- |',
+    ...folderRows.map(
+        ({ target, folder, total, passed }) =>
+            `| \`make ${target}\` | \`${folder}\` | ${String(passed)}/${String(total)} |`,
     ),
+    '',
+    ...(scenarioRows.length > 0
+        ? [
+              '## Scenarios on memory and on PostgreSQL',
+              '',
+              '| Scenario file | memory (`make scenarios`) | PostgreSQL (`make scenarios-db`) |',
+              '| --- | --- | --- |',
+              ...scenarioRows.map(
+                  (file) =>
+                      `| \`${file}\` | ${fraction(onMemory.get(file))} | ${fraction(onPostgres.get(file))} |`,
+              ),
+              '',
+          ]
+        : []),
+    ...(sqlCounts.length > 0
+        ? [
+              '## SQL statements per request',
+              '',
+              'Counted by the application for each request, with 1 row and with 50 rows (test `T2-AC-3`).',
+              '',
+              '| Request | 1 row | 50 rows | Budget | Result |',
+              '| --- | --- | --- | --- | --- |',
+              ...sqlCounts.map(
+                  (row) =>
+                      `| ${cell(row.request)} | ${String(row.few)} | ${String(row.many)} | ${String(row.budget)} | ${mark(row.ok)} |`,
+              ),
+              '',
+          ]
+        : []),
+    '## /version',
+    '',
+    `\`/version\` returns the sha written at build time: ${builtSha === undefined ? 'none found' : `\`${builtSha.slice(0, 12)}\``}; checked out: \`${headSha.slice(0, 12)}\`. ${mark(versionOk)}`,
     '',
     '## Acceptance criteria',
     '',

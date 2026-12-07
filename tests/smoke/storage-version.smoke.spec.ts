@@ -19,7 +19,7 @@ const PRODUCTION = {
 const SHA = /^[0-9a-f]{40}$/;
 const SCRIPT = path.resolve('scripts/write-build-info.mjs');
 
-describe('T2-AC-7 storage default and /version', () => {
+describe('T2-AC-7 storage default, /version and readiness', () => {
     describe('STORAGE', () => {
         it('defaults to postgres, which needs DATABASE_URL', () => {
             expect(loadConfig({ NODE_ENV: 'test', DATABASE_URL }).storage).toBe('postgres');
@@ -60,6 +60,22 @@ describe('T2-AC-7 storage default and /version', () => {
             expect(response.statusCode).toBe(200);
             expect(response.json<{ sha: string }>()).toEqual({ sha: BUILD_SHA });
             expect(BUILD_SHA).toMatch(SHA);
+        });
+    });
+
+    describe('GET /health/ready on the in-memory storage', () => {
+        it('is public and up, there being no database to ask', async () => {
+            const app = await createApp(
+                loadConfig({ NODE_ENV: 'test', LOG_LEVEL: 'silent', STORAGE: 'memory' }),
+            );
+            await app.init();
+            await app.getHttpAdapter().getInstance().ready();
+
+            const response = await app.inject({ method: 'GET', url: '/health/ready' });
+            await app.close();
+
+            expect(response.statusCode).toBe(200);
+            expect(response.json<{ status: string }>().status).toBe('ok');
         });
     });
 

@@ -2,7 +2,7 @@ SHELL := bash
 .SHELLFLAGS := -eu -o pipefail -c
 .DEFAULT_GOAL := help
 
-.PHONY: help setup dev lint format typecheck deps knip test smoke unit scenarios build prepush verify hooks-demo deps-demo report db-up db-down db-migrate db-reset test-db scenarios-db verify-db generate
+.PHONY: help setup dev lint format typecheck deps knip test smoke unit scenarios build prepush verify hooks-demo deps-demo report db-up db-down db-migrate db-reset test-db scenarios-db verify-db failure-demo generate
 
 help: ## Show available targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  %-12s %s\n", $$1, $$2}'
@@ -45,7 +45,7 @@ unit: generate ## Run the unit tests (Money, problem+json errors, log redaction)
 	pnpm exec vitest run tests/unit
 
 scenarios: generate ## Run the scenarios S1-S9 on the in-memory storage, without a database (T2-AC-1)
-	STORAGE=memory pnpm exec vitest run tests/scenarios
+	STORAGE=memory pnpm exec vitest run tests/scenarios $(VITEST_FLAGS)
 
 build: generate ## Compile the sources to dist/
 	pnpm exec nest build
@@ -79,13 +79,16 @@ db-reset: ## Delete the local database and its volume, start it again and migrat
 	$(MAKE) db-migrate
 
 test-db: ## Run the tests that need PostgreSQL (T2-AC-3, T2-AC-4; the database must be up and migrated)
-	DB_TESTS=1 pnpm exec vitest run tests/db --no-file-parallelism
+	DB_TESTS=1 pnpm exec vitest run tests/db --no-file-parallelism $(VITEST_FLAGS)
 
 # The same files as `make scenarios`, unchanged; each file starts from an emptied, migrated database.
 scenarios-db: generate ## Run the scenarios S1-S9 on PostgreSQL (T2-AC-2; the database must be up and migrated)
-	STORAGE=postgres pnpm exec vitest run tests/scenarios --no-file-parallelism
+	STORAGE=postgres pnpm exec vitest run tests/scenarios --no-file-parallelism $(VITEST_FLAGS)
 
 verify-db: db-up db-migrate scenarios-db test-db ## Start and migrate PostgreSQL, then run the scenarios and the tests that need it
+
+failure-demo: build db-up db-migrate ## Stop and start the database under the running application, show 503 and recovery (reports/failure-demo.txt)
+	bash scripts/failure-demo.sh
 
 report: ## Write docs/#T/report.md from fresh runs of every check (make report T=1)
 	@test -n "$(T)" || { echo "usage: make report T=<task number>" >&2; exit 2; }

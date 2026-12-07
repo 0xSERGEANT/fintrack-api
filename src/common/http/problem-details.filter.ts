@@ -98,7 +98,15 @@ export class ProblemDetailsFilter implements ExceptionFilter {
                 instance,
             };
         }
-        this.logger.error(exception);
+        // The name and message only: a stack, or the message of a driver, may quote SQL or arguments.
+        this.logger.error(
+            exception instanceof Error
+                ? `${exception.name}: ${exception.message}`
+                : 'Unknown error',
+        );
+        if (exception instanceof Error && exception.stack !== undefined) {
+            this.logger.debug(exception.stack);
+        }
         const status = HttpStatus.INTERNAL_SERVER_ERROR;
         return {
             type: 'about:blank',

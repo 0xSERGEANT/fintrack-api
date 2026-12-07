@@ -12,8 +12,8 @@ export type Db = PrismaClient | Prisma.TransactionClient;
  * The one Prisma client of the application (ADR 0009) and the transaction that is open around the
  * running use case (ADR 0010). Adapters take no transaction argument: they ask for `db`, which is
  * the transaction kept in an AsyncLocalStorage while the runner is inside one. The connection is
- * opened on the first query, so the application starts with the database down, and the pool
- * reconnects when it comes back.
+ * opened on the first query and the pool reconnects when the database comes back, so a restored
+ * database needs no restart of the application.
  */
 @Injectable()
 export class PrismaService implements OnModuleDestroy {
@@ -47,6 +47,11 @@ export class PrismaService implements OnModuleDestroy {
 
     get inTransaction(): boolean {
         return this.open.getStore() !== undefined;
+    }
+
+    /** Whether the database answers now; the pool reconnects by itself, so this also tells it is back. */
+    async ping(): Promise<void> {
+        await this.client.$queryRaw`SELECT 1`;
     }
 
     /** One SERIALIZABLE transaction around `work`: it commits when `work` returns, else rolls back. */

@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { SQL_COUNT_HEADER } from '../../src/storage/sql-counter.js';
 import { type Api, type Reply, openAccount, openCategory, startApp } from '../scenarios/helpers.js';
@@ -121,6 +122,23 @@ describe('T2-AC-3 no N+1: SQL per request does not grow with the rows', () => {
             await openAccount(api);
         }
         const many = await measure();
+
+        // For `make report`: what was counted, next to its budget.
+        mkdirSync('reports', { recursive: true });
+        writeFileSync(
+            'reports/sql-count.json',
+            JSON.stringify(
+                Object.entries(many).map(([request, statements]) => ({
+                    request,
+                    few: few[request],
+                    many: statements,
+                    budget: BUDGET[request],
+                    ok: statements === few[request] && statements <= (BUDGET[request] ?? 0),
+                })),
+                null,
+                2,
+            ),
+        );
 
         expect(many).toEqual(few);
         const over = Object.entries(many).filter(([name, n]) => n > (BUDGET[name] ?? 0));
