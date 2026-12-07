@@ -2,7 +2,7 @@ SHELL := bash
 .SHELLFLAGS := -eu -o pipefail -c
 .DEFAULT_GOAL := help
 
-.PHONY: help setup dev lint format typecheck deps knip test smoke unit scenarios build prepush verify hooks-demo deps-demo report
+.PHONY: help setup dev lint format typecheck deps knip test smoke unit scenarios build prepush verify hooks-demo deps-demo report db-up db-down
 
 help: ## Show available targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  %-12s %s\n", $$1, $$2}'
@@ -59,6 +59,12 @@ hooks-demo: ## Show in a temporary clone that git hooks block bad commits (repor
 
 deps-demo: ## Break each module boundary rule once and show the check fails (reports/deps-demo.txt)
 	bash scripts/deps-demo.sh
+
+db-up: ## Start PostgreSQL in Docker and wait until it is healthy
+	docker compose up -d --wait db
+
+db-down: ## Stop PostgreSQL; the data stays in the Docker volume
+	docker compose down
 
 report: ## Write docs/#T/report.md from fresh runs of every check (make report T=1)
 	@test -n "$(T)" || { echo "usage: make report T=<task number>" >&2; exit 2; }

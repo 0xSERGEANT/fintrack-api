@@ -50,6 +50,8 @@ Every check, the tool behind it and where it runs is listed in [standards/checks
 | `make unit`       | Run the unit tests (Money, problem+json errors, log redaction)                                                |
 | `make smoke`      | Run the smoke tests (app starts, endpoints answer as specified)                                               |
 | `make scenarios`  | Run the scenarios S1-S9 on the in-memory storage, without a database                                          |
+| `make db-up`      | Start PostgreSQL in Docker and wait until it is healthy                                                       |
+| `make db-down`    | Stop PostgreSQL; the data stays in the Docker volume                                                          |
 | `make build`      | Compile the sources to `dist/`                                                                                |
 | `make prepush`    | Type-check, smoke and unit tests, module boundaries, build (run by the pre-push hook)                         |
 | `make verify`     | Run every check                                                                                               |
