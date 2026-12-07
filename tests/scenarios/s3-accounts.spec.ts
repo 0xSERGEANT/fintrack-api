@@ -78,7 +78,7 @@ describe('T2-AC-1 S3 accounts', () => {
 
     it('shows a user only their own accounts', async () => {
         await api.post('/accounts', { name: 'Mine', currency: 'UAH' });
-        const other = await tokenOfOtherUser();
+        const other = await tokenOfOtherUser(api);
 
         const page = (await api.get('/accounts', { token: other })).json<PageBody<AccountBody>>();
 
@@ -94,13 +94,15 @@ describe('T2-AC-1 S3 accounts', () => {
                 await api.post(
                     '/accounts',
                     { name, currency: 'UAH' },
-                    { token: await tokenOfOtherUser() },
+                    { token: await tokenOfOtherUser(api) },
                 );
             }
         });
 
         async function page(query: string): Promise<PageBody<AccountBody>> {
-            const reply = await api.get(`/accounts${query}`, { token: await tokenOfOtherUser() });
+            const reply = await api.get(`/accounts${query}`, {
+                token: await tokenOfOtherUser(api),
+            });
             expect(reply.statusCode).toBe(200);
             return reply.json<PageBody<AccountBody>>();
         }

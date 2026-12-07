@@ -62,7 +62,7 @@ describe('T2-AC-1 S5 categories', () => {
     it('shows a user only their own categories', async () => {
         await api.post('/categories', { name: 'Mine', kind: 'expense' });
 
-        const page = (await api.get('/categories', { token: await tokenOfOtherUser() })).json<
+        const page = (await api.get('/categories', { token: await tokenOfOtherUser(api) })).json<
             PageBody<CategoryBody>
         >();
 
@@ -70,7 +70,7 @@ describe('T2-AC-1 S5 categories', () => {
     });
 
     it('pages through the categories with limit and cursor, each once', async () => {
-        const other = await tokenOfOtherUser();
+        const other = await tokenOfOtherUser(api);
         for (const name of ['A', 'B', 'C']) {
             await api.post('/categories', { name, kind: 'income' }, { token: other });
         }

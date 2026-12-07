@@ -30,7 +30,13 @@ const envSchema = z
             ),
         THROTTLE_LIMIT: z.coerce.number().int().min(1).default(100),
         THROTTLE_TTL_MS: z.coerce.number().int().min(1000).default(60_000),
-        STORAGE: z.enum(['memory']).default('memory'),
+        // postgres becomes the default with the last task-2 commit (docs/#2/spec.md, T2-AC-7).
+        STORAGE: z.enum(['memory', 'postgres']).default('memory'),
+        DATABASE_URL: z.string().min(1).optional(),
+        // Time to get a connection from the pool, and the longest a statement may run (spec).
+        DB_CONNECT_TIMEOUT_MS: z.coerce.number().int().min(100).default(2000),
+        DB_STATEMENT_TIMEOUT_MS: z.coerce.number().int().min(100).default(5000),
+        DB_POOL_MAX: z.coerce.number().int().min(1).max(100).default(10),
         // No defaults in production: a secret or a seed password in the code would be public.
         JWT_SECRET: z.string().min(32).optional(),
         JWT_TTL_SECONDS: z.coerce.number().int().min(60).optional(),
@@ -38,6 +44,13 @@ const envSchema = z
         SEED_PASSWORD: z.string().min(8).optional(),
     })
     .superRefine((env, ctx) => {
+        if (env.STORAGE === 'postgres' && env.DATABASE_URL === undefined) {
+            ctx.addIssue({
+                code: 'custom',
+                path: ['DATABASE_URL'],
+                message: 'is required when STORAGE is postgres',
+            });
+        }
         if (env.NODE_ENV !== 'production') {
             return;
         }
@@ -69,6 +82,14 @@ const DEVELOPMENT_DEFAULTS = {
 
 type LogLevel = (typeof LOG_LEVELS)[number];
 
+interface DatabaseConfig {
+    /** Never logged or sent in a response: it holds the password. */
+    readonly url: string;
+    readonly connectTimeoutMs: number;
+    readonly statementTimeoutMs: number;
+    readonly poolMax: number;
+}
+
 export interface AppConfig {
     readonly nodeEnv: 'development' | 'test' | 'production';
     readonly host: string;
@@ -79,7 +100,9 @@ export interface AppConfig {
     /** At most `limit` requests per client in every window of `ttlMs` milliseconds. */
     readonly throttle: { readonly limit: number; readonly ttlMs: number };
     /** Where the data lives; the one user is created from `seedUser` when it is missing. */
-    readonly storage: 'memory';
+    readonly storage: 'memory' | 'postgres';
+    /** The PostgreSQL connection; present when `storage` is postgres. */
+    readonly database: DatabaseConfig | null;
     readonly jwt: { readonly secret: string; readonly ttlSeconds: number };
     readonly seedUser: { readonly email: string; readonly password: string };
 }
@@ -118,6 +141,15 @@ export function loadConfig(env: Readonly<Record<string, string | undefined>>): A
         corsOrigins: result.data.CORS_ORIGINS,
         throttle: { limit: result.data.THROTTLE_LIMIT, ttlMs: result.data.THROTTLE_TTL_MS },
         storage: result.data.STORAGE,
+        database:
+            result.data.STORAGE === 'postgres' && result.data.DATABASE_URL !== undefined
+                ? {
+                      url: result.data.DATABASE_URL,
+                      connectTimeoutMs: result.data.DB_CONNECT_TIMEOUT_MS,
+                      statementTimeoutMs: result.data.DB_STATEMENT_TIMEOUT_MS,
+                      poolMax: result.data.DB_POOL_MAX,
+                  }
+                : null,
         jwt: {
             secret: result.data.JWT_SECRET ?? DEVELOPMENT_DEFAULTS.JWT_SECRET,
             ttlSeconds: result.data.JWT_TTL_SECONDS ?? DEVELOPMENT_DEFAULTS.JWT_TTL_SECONDS,

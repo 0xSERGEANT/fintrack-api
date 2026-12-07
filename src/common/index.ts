@@ -1,3 +1,4 @@
+export { provideAdapter } from './adapter.js';
 export {
     APP_CONFIG,
     type AppConfig,

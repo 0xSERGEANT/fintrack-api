@@ -119,7 +119,7 @@ describe('T2-AC-1 S7 transfers', () => {
 
     it('answers 404 for an account of another user', async () => {
         const mine = await openAccount(api);
-        const theirs = await openAccount(api, 'UAH', await tokenOfOtherUser());
+        const theirs = await openAccount(api, 'UAH', await tokenOfOtherUser(api));
 
         expectProblem(await transfer(mine, theirs), 404, 'account_not_found');
         expectProblem(await transfer(theirs, mine), 404, 'account_not_found');
@@ -144,7 +144,7 @@ describe('T2-AC-1 S7 transfers', () => {
         let stranger: string;
 
         beforeAll(async () => {
-            stranger = await tokenOfOtherUser();
+            stranger = await tokenOfOtherUser(api);
             const from = await openAccount(api, 'GBP', stranger);
             const to = await openAccount(api, 'GBP', stranger);
             for (const occurredAt of [

@@ -1,6 +1,6 @@
 import type pg from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { connect, truncateAll } from './support.js';
+import { connect, truncateAll } from '../support/database.js';
 
 /** SQLSTATE codes of the rules the database enforces. */
 const CHECK_VIOLATION = '23514';

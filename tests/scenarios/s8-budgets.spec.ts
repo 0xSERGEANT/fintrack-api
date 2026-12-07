@@ -108,7 +108,7 @@ describe('T2-AC-1 S8 budgets', () => {
         });
 
         it('answers 404 for an unknown category and for the category of another user', async () => {
-            const theirs = await openCategory(api, 'expense', await tokenOfOtherUser());
+            const theirs = await openCategory(api, 'expense', await tokenOfOtherUser(api));
 
             expectProblem(
                 await setBudget('3fa85f64-5717-4562-b3fc-2c963f66afa6'),
@@ -284,7 +284,7 @@ describe('T2-AC-1 S8 budgets', () => {
         });
 
         it('shows a user only their own budgets', async () => {
-            const stranger = await tokenOfOtherUser();
+            const stranger = await tokenOfOtherUser(api);
             const theirs = await openCategory(api, 'expense', stranger);
             await api.put(
                 '/budgets',
@@ -299,7 +299,7 @@ describe('T2-AC-1 S8 budgets', () => {
         });
 
         it('pages the budgets of a month with limit and cursor, each once', async () => {
-            const stranger = await tokenOfOtherUser();
+            const stranger = await tokenOfOtherUser(api);
             for (let index = 0; index < 3; index += 1) {
                 const category = await openCategory(api, 'expense', stranger);
                 await api.put(

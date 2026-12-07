@@ -4,16 +4,32 @@ import { SignJWT } from 'jose';
 import { expect } from 'vitest';
 import { createApp } from '../../src/app.factory.js';
 import { loadConfig, type ProblemDetails } from '../../src/common/index.js';
+import {
+    USER_REPOSITORY,
+    type UserRepository,
+} from '../../src/modules/users/ports/user.repository.js';
+import { databaseUrl, resetDatabase } from '../support/database.js';
 
 /** Test values of the seeded user and of the token secret; no real credentials. */
 export const OWNER = { email: 'owner@example.com', password: 'scenario-password-1' };
 export const JWT_SECRET = 'scenario-jwt-secret-0123456789abcdef';
 
-/** A valid token of another user: the signature is ours, the subject is not the owner. */
-export async function tokenOfOtherUser(): Promise<string> {
+/** The user that the scenarios use as "another user"; the owner is the seeded one. */
+const OTHER_USER = {
+    id: '3fa85f64-5717-4562-b3fc-2c963f66afa6',
+    email: 'other@example.com',
+    passwordHash: 'not-a-real-hash',
+};
+
+/**
+ * A valid token of another user. The user is stored through the port of the users module, as the
+ * seed is, so it exists on every storage: a database refuses accounts of a user it does not know.
+ */
+export async function tokenOfOtherUser(api: Api): Promise<string> {
+    await api.app.get<UserRepository>(USER_REPOSITORY, { strict: false }).save(OTHER_USER);
     return new SignJWT({})
         .setProtectedHeader({ alg: 'HS256' })
-        .setSubject('3fa85f64-5717-4562-b3fc-2c963f66afa6')
+        .setSubject(OTHER_USER.id)
         .setIssuedAt()
         .setExpirationTime('1h')
         .sign(new TextEncoder().encode(JWT_SECRET));
@@ -81,6 +97,11 @@ export class Api {
  * the environment (`STORAGE`), everything else is fixed, and the owner is signed in.
  */
 export async function startApp(env: Record<string, string> = {}): Promise<Api> {
+    const storage = process.env.STORAGE ?? 'memory';
+    if (storage === 'postgres') {
+        // Files run one after the other against one database, each from a clean one.
+        await resetDatabase();
+    }
     const config = loadConfig({
         NODE_ENV: 'test',
         LOG_LEVEL: 'silent',
@@ -89,7 +110,8 @@ export async function startApp(env: Record<string, string> = {}): Promise<Api> {
         JWT_SECRET,
         SEED_EMAIL: OWNER.email,
         SEED_PASSWORD: OWNER.password,
-        ...(process.env.STORAGE === undefined ? {} : { STORAGE: process.env.STORAGE }),
+        STORAGE: storage,
+        ...(storage === 'postgres' ? { DATABASE_URL: databaseUrl() } : {}),
         ...env,
     });
     const app = await createApp(config);

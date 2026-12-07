@@ -66,7 +66,7 @@ describe('T2-AC-1 S4 archive account', () => {
 
         expectProblem(
             await api.post(`/accounts/${id}/archive`, undefined, {
-                token: await tokenOfOtherUser(),
+                token: await tokenOfOtherUser(api),
             }),
             404,
             'account_not_found',

@@ -5,7 +5,7 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default defineConfig(
-    globalIgnores(['ai/', 'dist/', 'coverage/', 'reports/']),
+    globalIgnores(['ai/', 'dist/', 'coverage/', 'reports/', 'src/storage/generated/']),
     js.configs.recommended,
     {
         // Scripts and tool configs run directly by Node, so Node's globals (process, console) are

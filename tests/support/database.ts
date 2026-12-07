@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import pg from 'pg';
 
 /** The database of the DB tests: DATABASE_URL, from the environment or the local .env. */
-function databaseUrl(): string {
+export function databaseUrl(): string {
     if (process.env.DATABASE_URL === undefined && existsSync('.env')) {
         process.loadEnvFile('.env');
     }
@@ -36,4 +36,14 @@ export async function connect(): Promise<pg.Client> {
 /** Empties every table, so a test starts from the state of a clean, migrated database. */
 export async function truncateAll(client: pg.Client): Promise<void> {
     await client.query(`TRUNCATE ${TABLES.join(', ')} RESTART IDENTITY CASCADE`);
+}
+
+/** Empties the database of DATABASE_URL: a scenario run starts from a clean, migrated database. */
+export async function resetDatabase(): Promise<void> {
+    const client = await connect();
+    try {
+        await truncateAll(client);
+    } finally {
+        await client.end();
+    }
 }

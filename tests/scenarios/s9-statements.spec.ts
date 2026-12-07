@@ -215,7 +215,7 @@ describe('T2-AC-1 S9 statements', () => {
     });
 
     it('answers 404 for an unknown account and for the account of another user', async () => {
-        const theirs = await openAccount(api, 'UAH', await tokenOfOtherUser());
+        const theirs = await openAccount(api, 'UAH', await tokenOfOtherUser(api));
 
         expectProblem(
             await statement(

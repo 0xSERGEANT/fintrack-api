@@ -1,0 +1,55 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
+import { Inject, Injectable, type OnModuleDestroy } from '@nestjs/common';
+import { PrismaPg } from '@prisma/adapter-pg';
+import { APP_CONFIG, type AppConfig } from '../common/index.js';
+import { Prisma, PrismaClient } from './generated/client.js';
+
+/** What a postgres adapter queries with: the transaction of the running use case, or the pool. */
+export type Db = PrismaClient | Prisma.TransactionClient;
+
+/**
+ * The one Prisma client of the application (ADR 0009) and the transaction that is open around the
+ * running use case (ADR 0010). Adapters take no transaction argument: they ask for `db`, which is
+ * the transaction kept in an AsyncLocalStorage while the runner is inside one. The connection is
+ * opened on the first query, so the application starts with the database down, and the pool
+ * reconnects when it comes back.
+ */
+@Injectable()
+export class PrismaService implements OnModuleDestroy {
+    private readonly client: PrismaClient;
+    private readonly open = new AsyncLocalStorage<Prisma.TransactionClient>();
+
+    constructor(@Inject(APP_CONFIG) config: AppConfig) {
+        const database = config.database;
+        if (database === null) {
+            throw new Error('PrismaService needs STORAGE=postgres and a DATABASE_URL');
+        }
+        this.client = new PrismaClient({
+            adapter: new PrismaPg({
+                connectionString: database.url,
+                connectionTimeoutMillis: database.connectTimeoutMs,
+                statement_timeout: database.statementTimeoutMs,
+                max: database.poolMax,
+            }),
+        });
+    }
+
+    get db(): Db {
+        return this.open.getStore() ?? this.client;
+    }
+
+    get inTransaction(): boolean {
+        return this.open.getStore() !== undefined;
+    }
+
+    /** One SERIALIZABLE transaction around `work`: it commits when `work` returns, else rolls back. */
+    transaction<T>(work: () => Promise<T>): Promise<T> {
+        return this.client.$transaction((transaction) => this.open.run(transaction, work), {
+            isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+        });
+    }
+
+    async onModuleDestroy(): Promise<void> {
+        await this.client.$disconnect();
+    }
+}

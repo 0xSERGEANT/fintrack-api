@@ -29,7 +29,7 @@ export class AppModule {
                 configModule(config),
                 loggingModule(config),
                 throttlingModule(config),
-                StorageModule,
+                StorageModule.register(config),
                 HealthModule,
                 AuthModule,
                 UsersModule,

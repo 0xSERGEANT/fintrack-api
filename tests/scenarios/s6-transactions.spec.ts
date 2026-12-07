@@ -139,7 +139,7 @@ describe('T2-AC-1 S6 transactions', () => {
     });
 
     it('answers 404 for the account and the category of another user', async () => {
-        const other = await tokenOfOtherUser();
+        const other = await tokenOfOtherUser(api);
         const theirAccount = await openAccount(api, 'UAH', other);
         const theirCategory = await openCategory(api, 'income', other);
 
@@ -247,7 +247,7 @@ describe('T2-AC-1 S6 transactions', () => {
         });
 
         it('shows nothing of the account of another user, nor of an unknown one', async () => {
-            const stranger = await tokenOfOtherUser();
+            const stranger = await tokenOfOtherUser(api);
             const own_ = await api.get(`/transactions?accountId=${own}`, { token: stranger });
             const unknown = await page('?accountId=3fa85f64-5717-4562-b3fc-2c963f66afa6');
 
