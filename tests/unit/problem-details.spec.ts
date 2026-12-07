@@ -9,6 +9,7 @@ import {
     type ProblemDetails,
     ProblemDetailsFilter,
     UnauthenticatedError,
+    UnavailableError,
     UnprocessableError,
 } from '../../src/common/index.js';
 
@@ -40,6 +41,11 @@ class ProbeController {
             'idempotency_key_reused',
             'The key was used with another body',
         );
+    }
+
+    @Get('unavailable')
+    unavailable(): never {
+        throw new UnavailableError('database_unavailable', 'The database is not reachable', 5);
     }
 
     @Get('http')
@@ -91,12 +97,19 @@ describe('errors: every error is answered as problem+json', () => {
         ['/probe/not-found', 404, 'urn:fintrack:problem:account_not_found'],
         ['/probe/conflict', 409, 'urn:fintrack:problem:account_not_empty'],
         ['/probe/unprocessable', 422, 'urn:fintrack:problem:idempotency_key_reused'],
+        ['/probe/unavailable', 503, 'urn:fintrack:problem:database_unavailable'],
     ])('maps the domain error behind %s to %i with its code', async (url, status, type) => {
         const problem = await problemOf(url);
 
         expect(problem.status).toBe(status);
         expect(problem.type).toMatch(/^application\/problem\+json/);
         expect(problem.body).toMatchObject({ type, status, instance: url });
+    });
+
+    it('tells a 503 client when to come back', async () => {
+        const response = await app.inject({ method: 'GET', url: '/probe/unavailable' });
+
+        expect(response.headers['retry-after']).toBe('5');
     });
 
     it('keeps the status of an HTTP exception', async () => {

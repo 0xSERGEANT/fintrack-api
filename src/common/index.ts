@@ -26,6 +26,7 @@ export {
     toPage,
     TransactionRunner,
     UnauthenticatedError,
+    UnavailableError,
     UnprocessableError,
 } from './domain/index.js';
 export { CurrentUserId, IS_PUBLIC, Public } from './http/auth.js';

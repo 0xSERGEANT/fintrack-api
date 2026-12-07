@@ -7,6 +7,7 @@ export {
     InvalidInputError,
     NotFoundError,
     UnauthenticatedError,
+    UnavailableError,
     UnprocessableError,
 } from './errors.js';
 export {

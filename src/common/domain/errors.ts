@@ -3,7 +3,7 @@
  * maps each kind to a status code, so domain code stays free of HTTP.
  */
 export type DomainErrorKind =
-    'invalid' | 'unauthenticated' | 'not_found' | 'conflict' | 'unprocessable';
+    'invalid' | 'unauthenticated' | 'not_found' | 'conflict' | 'unprocessable' | 'unavailable';
 
 export abstract class DomainError extends Error {
     abstract readonly kind: DomainErrorKind;
@@ -72,6 +72,24 @@ export class UnprocessableError extends DomainError {
     constructor(
         readonly code: string,
         message: string,
+    ) {
+        super(message);
+    }
+}
+
+/**
+ * The data source cannot serve the request now, and the same request may succeed later: the
+ * database is down, or the change kept conflicting with others (docs/#2/spec.md, 503).
+ */
+export class UnavailableError extends DomainError {
+    override readonly name = 'UnavailableError';
+    readonly kind = 'unavailable';
+
+    constructor(
+        readonly code: string,
+        message: string,
+        /** What `Retry-After` tells the client: seconds to wait before the next try. */
+        readonly retryAfterSeconds: number,
     ) {
         super(message);
     }
