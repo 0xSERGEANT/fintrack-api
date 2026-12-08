@@ -7,6 +7,8 @@ import { databaseUrl } from '../support/database.js';
 
 /** The rows of the "many" side of the comparison; the spec says 1 and 50. */
 const MANY = 50;
+/** Filling those rows takes about 300 requests, near Vitest's 5 s default; speed is not tested here. */
+const FILL_MS = 30_000;
 const FROM = '2026-10-01T00:00:00Z';
 const TO = '2026-11-01T00:00:00Z';
 
@@ -107,42 +109,46 @@ describe('T2-AC-3 no N+1: SQL per request does not grow with the rows', () => {
         return counts;
     }
 
-    it('costs the same for 1 and for 50 rows, within the budget of the spec', async () => {
-        // One row of everything: a transaction, a transfer, a budget, a category, an account.
-        expect((await spend(1)).statusCode).toBe(201);
-        expect((await move(1)).statusCode).toBe(201);
-        expect((await limit(expense)).statusCode).toBe(200);
-        const few = await measure();
+    it(
+        'costs the same for 1 and for 50 rows, within the budget of the spec',
+        { timeout: FILL_MS },
+        async () => {
+            // One row of everything: a transaction, a transfer, a budget, a category, an account.
+            expect((await spend(1)).statusCode).toBe(201);
+            expect((await move(1)).statusCode).toBe(201);
+            expect((await limit(expense)).statusCode).toBe(200);
+            const few = await measure();
 
-        // Fifty rows of everything (the measuring above already added some).
-        for (let n = 2; n < MANY + 2; n += 1) {
-            expect((await spend(n)).statusCode).toBe(201);
-            expect((await move(n)).statusCode).toBe(201);
-            const category = await openCategory(api, 'expense');
-            expect((await limit(category)).statusCode).toBe(200);
-            await openAccount(api);
-        }
-        const many = await measure();
+            // Fifty rows of everything (the measuring above already added some).
+            for (let n = 2; n < MANY + 2; n += 1) {
+                expect((await spend(n)).statusCode).toBe(201);
+                expect((await move(n)).statusCode).toBe(201);
+                const category = await openCategory(api, 'expense');
+                expect((await limit(category)).statusCode).toBe(200);
+                await openAccount(api);
+            }
+            const many = await measure();
 
-        // For `make report`: what was counted, next to its budget.
-        mkdirSync('reports', { recursive: true });
-        writeFileSync(
-            'reports/sql-count.json',
-            JSON.stringify(
-                Object.entries(many).map(([request, statements]) => ({
-                    request,
-                    few: few[request],
-                    many: statements,
-                    budget: BUDGET[request],
-                    ok: statements === few[request] && statements <= (BUDGET[request] ?? 0),
-                })),
-                null,
-                2,
-            ),
-        );
+            // For `make report`: what was counted, next to its budget.
+            mkdirSync('reports', { recursive: true });
+            writeFileSync(
+                'reports/sql-count.json',
+                JSON.stringify(
+                    Object.entries(many).map(([request, statements]) => ({
+                        request,
+                        few: few[request],
+                        many: statements,
+                        budget: BUDGET[request],
+                        ok: statements === few[request] && statements <= (BUDGET[request] ?? 0),
+                    })),
+                    null,
+                    2,
+                ),
+            );
 
-        expect(many).toEqual(few);
-        const over = Object.entries(many).filter(([name, n]) => n > (BUDGET[name] ?? 0));
-        expect(over, 'requests over the budget of the spec: [name, statements]').toEqual([]);
-    });
+            expect(many).toEqual(few);
+            const over = Object.entries(many).filter(([name, n]) => n > (BUDGET[name] ?? 0));
+            expect(over, 'requests over the budget of the spec: [name, statements]').toEqual([]);
+        },
+    );
 });
