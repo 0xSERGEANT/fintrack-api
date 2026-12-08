@@ -16,7 +16,11 @@ const BACKOFF_MS = 50;
  * untouched. A use case that runs
  * another one inside itself joins the open transaction.
  */
+// Coverage would count the compiler's `typeof PrismaService` guard of the decorator metadata as a
+// branch of ours; its other arm needs a circular import. Only the decorator line is ignored.
+/* v8 ignore start */
 @Injectable()
+/* v8 ignore stop */
 export class PostgresTransactionRunner extends TransactionRunner {
     constructor(private readonly prisma: PrismaService) {
         super();

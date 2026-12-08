@@ -27,6 +27,11 @@ describe('request hash', () => {
         );
     });
 
+    it('reads a missing element of a list as null, as JSON does', () => {
+        expect(requestHash('POST /x', [undefined])).toBe(requestHash('POST /x', [null]));
+        expect(requestHash('POST /x', [undefined])).not.toBe(requestHash('POST /x', []));
+    });
+
     it('differs for another body, another scope, and array order', () => {
         const base = requestHash('POST /x', { a: '1', list: [1, 2] });
 

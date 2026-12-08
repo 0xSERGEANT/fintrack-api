@@ -2,7 +2,7 @@ SHELL := bash
 .SHELLFLAGS := -eu -o pipefail -c
 .DEFAULT_GOAL := help
 
-.PHONY: help setup dev lint format typecheck deps knip test smoke unit scenarios build prepush verify hooks-demo deps-demo report db-up db-down db-migrate db-reset test-db scenarios-db verify-db failure-demo generate
+.PHONY: help setup dev lint format typecheck deps knip test coverage smoke unit scenarios build prepush verify hooks-demo deps-demo report db-up db-down db-migrate db-reset test-db scenarios-db verify-db failure-demo generate
 
 help: ## Show available targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  %-12s %s\n", $$1, $$2}'
@@ -38,10 +38,15 @@ VITEST_FLAGS ?=
 test: generate ## Run all tests
 	pnpm exec vitest run $(VITEST_FLAGS)
 
+# The tests of `make test` with branch thresholds, then the unit tests alone on budgets.
+coverage: generate ## Run all tests with the branch-coverage thresholds of task 3 (reports/coverage/)
+	pnpm exec vitest run --coverage $(VITEST_FLAGS)
+	pnpm exec vitest run --config vitest.full-module.config.js --coverage
+
 smoke: generate ## Run the smoke tests (app starts, endpoints answer as specified)
 	pnpm exec vitest run tests/smoke
 
-unit: generate ## Run the unit tests (Money, problem+json errors, log redaction)
+unit: generate ## Run the unit tests (domain logic, services over fake ports, errors, logging)
 	pnpm exec vitest run tests/unit
 
 scenarios: generate ## Run the scenarios S1-S9 on the in-memory storage, without a database (T2-AC-1)
@@ -52,7 +57,7 @@ build: generate ## Compile the sources to dist/
 
 prepush: typecheck smoke unit scenarios deps build ## Checks run by the pre-push git hook
 
-verify: lint typecheck deps knip test scenarios build ## Run every check
+verify: lint typecheck deps knip coverage scenarios build ## Run every check
 
 hooks-demo: ## Show in a temporary clone that git hooks block bad commits (reports/hooks-demo.txt)
 	bash scripts/hooks-demo.sh

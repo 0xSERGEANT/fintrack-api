@@ -1,0 +1,116 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ConflictError } from '../../src/common/domain/index.js';
+import {
+    MAX_ATTEMPTS,
+    PostgresTransactionRunner,
+} from '../../src/storage/postgres-transaction-runner.js';
+import type { PrismaService } from '../../src/storage/prisma.service.js';
+
+const pauses = vi.hoisted((): number[] => []);
+vi.mock('node:timers/promises', () => ({
+    setTimeout: (ms: number): Promise<void> => {
+        pauses.push(ms);
+        return Promise.resolve();
+    },
+}));
+
+const conflict = (): Error => Object.assign(new Error('write conflict'), { code: '40001' });
+
+/** A Prisma service whose transactions fail with the given errors, one per attempt. */
+function prisma(failures: Error[], inTransaction = false) {
+    const opened = { count: 0 };
+    const fake = {
+        inTransaction,
+        transaction: async <T>(work: () => Promise<T>): Promise<T> => {
+            opened.count += 1;
+            const failure = failures.shift();
+            const result = await work();
+            if (failure !== undefined) {
+                throw failure;
+            }
+            return result;
+        },
+    };
+    return { runner: new PostgresTransactionRunner(fake as unknown as PrismaService), opened };
+}
+
+const times = (count: number): Error[] => Array.from({ length: count }, conflict);
+
+describe('T3-AC-1 retries of the transaction runner, without a database', () => {
+    beforeEach(() => {
+        pauses.length = 0;
+        vi.spyOn(Math, 'random').mockReturnValue(0);
+    });
+
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
+
+    it('runs the work once in one transaction when nothing fails', async () => {
+        const { runner, opened } = prisma([]);
+        const work = vi.fn(() => Promise.resolve('done'));
+
+        await expect(runner.run(work)).resolves.toBe('done');
+
+        expect(work).toHaveBeenCalledTimes(1);
+        expect(opened.count).toBe(1);
+        expect(pauses).toEqual([]);
+    });
+
+    it('joins the transaction that is already open instead of starting one', async () => {
+        const { runner, opened } = prisma(times(1), true);
+
+        await expect(runner.run(() => Promise.resolve('inner'))).resolves.toBe('inner');
+
+        expect(opened.count).toBe(0);
+    });
+
+    it('runs the whole work again after a conflict, up to the last attempt', async () => {
+        const { runner, opened } = prisma(times(MAX_ATTEMPTS - 1));
+        const work = vi.fn(() => Promise.resolve('done'));
+
+        await expect(runner.run(work)).resolves.toBe('done');
+
+        expect(work).toHaveBeenCalledTimes(MAX_ATTEMPTS);
+        expect(opened.count).toBe(MAX_ATTEMPTS);
+    });
+
+    it('pauses 50 ms and doubles the pause before each further attempt', async () => {
+        const { runner } = prisma(times(MAX_ATTEMPTS - 1));
+
+        await runner.run(() => Promise.resolve(null));
+
+        expect(pauses).toEqual([50, 100, 200, 400]);
+    });
+
+    it('adds a jitter below the pause itself', async () => {
+        vi.spyOn(Math, 'random').mockReturnValue(0.999);
+        const { runner } = prisma(times(2));
+
+        await runner.run(() => Promise.resolve(null));
+
+        expect(pauses).toEqual([99, 199]);
+    });
+
+    it('gives up after the last attempt: unavailable, to be retried later', async () => {
+        const { runner, opened } = prisma(times(MAX_ATTEMPTS + 1));
+
+        await expect(runner.run(() => Promise.resolve(null))).rejects.toMatchObject({
+            code: 'write_conflict',
+            retryAfterSeconds: 5,
+        });
+
+        expect(opened.count).toBe(MAX_ATTEMPTS);
+        expect(pauses).toHaveLength(MAX_ATTEMPTS - 1);
+    });
+
+    it('does not retry any other failure and hands a domain error on as it is', async () => {
+        const refused = new ConflictError('account_archived', 'archived');
+        const { runner, opened } = prisma([]);
+
+        await expect(runner.run(() => Promise.reject(refused))).rejects.toBe(refused);
+
+        expect(opened.count).toBe(1);
+        expect(pauses).toEqual([]);
+    });
+});

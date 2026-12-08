@@ -7,6 +7,7 @@ import {
     Money,
     type MoneyJson,
 } from '../../src/common/index.js';
+import '../support/fast-check-seed.js';
 
 /** The domain error code a call throws, `null` if it does not throw, `'other'` for any other error. */
 function errorCode(call: () => unknown): string | null {

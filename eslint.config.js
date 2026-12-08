@@ -17,7 +17,7 @@ export default defineConfig(
     {
         // Scripts and tool configs run directly by Node, so Node's globals (process, console) are
         // defined.
-        files: ['scripts/**/*.mjs', 'prisma.config.mjs', 'vitest.config.js'],
+        files: ['scripts/**/*.mjs', 'prisma.config.mjs', 'vitest*.config.js'],
         languageOptions: { globals: globals.node },
     },
     {

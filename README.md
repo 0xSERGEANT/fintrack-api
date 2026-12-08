@@ -43,34 +43,35 @@ Every check, the tool behind it and where it runs is listed in [standards/checks
 
 ## Make targets
 
-| Target              | Description                                                                                                       |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `make help`         | Show available targets (the default)                                                                              |
-| `make setup`        | Install dependencies from the lockfile and the git hooks                                                          |
-| `make dev`          | Start the API in watch mode with `NODE_ENV=development`                                                           |
-| `make lint`         | Check formatting, ESLint, shell scripts and Markdown links                                                        |
-| `make format`       | Format all files with Prettier                                                                                    |
-| `make typecheck`    | Type-check the sources                                                                                            |
-| `make deps`         | Check the module boundaries of the spec (dependency-cruiser)                                                      |
-| `make knip`         | Find unused files, exports and dependencies                                                                       |
-| `make test`         | Run all tests                                                                                                     |
-| `make unit`         | Run the unit tests (Money, problem+json errors, log redaction)                                                    |
-| `make smoke`        | Run the smoke tests (app starts, endpoints answer as specified)                                                   |
-| `make scenarios`    | Run the scenarios S1-S9 on the in-memory storage, without a database                                              |
-| `make db-up`        | Start PostgreSQL in Docker and wait until it is healthy                                                           |
-| `make db-down`      | Stop PostgreSQL; the data stays in the Docker volume                                                              |
-| `make db-migrate`   | Apply the migrations of `prisma/migrations` to the database of `DATABASE_URL`                                     |
-| `make db-reset`     | Delete the local database and its volume, start it again and migrate it                                           |
-| `make test-db`      | Run the tests that need PostgreSQL (the database must be up and migrated)                                         |
-| `make scenarios-db` | Run the scenarios S1-S9 on PostgreSQL (the database must be up and migrated)                                      |
-| `make verify-db`    | Start and migrate PostgreSQL, then run the scenarios on it and the tests that need it                             |
-| `make failure-demo` | Stop and start the database under the running application: 503 and recovery; result in `reports/failure-demo.txt` |
-| `make build`        | Compile the sources to `dist/`                                                                                    |
-| `make prepush`      | Type-check, smoke and unit tests, module boundaries, build (run by the pre-push hook)                             |
-| `make verify`       | Run every check                                                                                                   |
-| `make hooks-demo`   | Show in a temporary clone that the git hooks block bad commits and pushes; result in `reports/hooks-demo.txt`     |
-| `make deps-demo`    | Break each module boundary rule once and show the check fails; result in `reports/deps-demo.txt`                  |
-| `make report T=N`   | Write `docs/#N/report.md` from fresh runs of every check                                                          |
+| Target              | Description                                                                                                          |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `make help`         | Show available targets (the default)                                                                                 |
+| `make setup`        | Install dependencies from the lockfile and the git hooks                                                             |
+| `make dev`          | Start the API in watch mode with `NODE_ENV=development`                                                              |
+| `make lint`         | Check formatting, ESLint, shell scripts and Markdown links                                                           |
+| `make format`       | Format all files with Prettier                                                                                       |
+| `make typecheck`    | Type-check the sources                                                                                               |
+| `make deps`         | Check the module boundaries of the spec (dependency-cruiser)                                                         |
+| `make knip`         | Find unused files, exports and dependencies                                                                          |
+| `make test`         | Run all tests                                                                                                        |
+| `make coverage`     | All tests with the branch thresholds of task #3, and full unit coverage of `budgets`; reports in `reports/coverage/` |
+| `make unit`         | Run the unit tests (domain logic, services over fake ports, errors, logging)                                         |
+| `make smoke`        | Run the smoke tests (app starts, endpoints answer as specified)                                                      |
+| `make scenarios`    | Run the scenarios S1-S9 on the in-memory storage, without a database                                                 |
+| `make db-up`        | Start PostgreSQL in Docker and wait until it is healthy                                                              |
+| `make db-down`      | Stop PostgreSQL; the data stays in the Docker volume                                                                 |
+| `make db-migrate`   | Apply the migrations of `prisma/migrations` to the database of `DATABASE_URL`                                        |
+| `make db-reset`     | Delete the local database and its volume, start it again and migrate it                                              |
+| `make test-db`      | Run the tests that need PostgreSQL (the database must be up and migrated)                                            |
+| `make scenarios-db` | Run the scenarios S1-S9 on PostgreSQL (the database must be up and migrated)                                         |
+| `make verify-db`    | Start and migrate PostgreSQL, then run the scenarios on it and the tests that need it                                |
+| `make failure-demo` | Stop and start the database under the running application: 503 and recovery; result in `reports/failure-demo.txt`    |
+| `make build`        | Compile the sources to `dist/`                                                                                       |
+| `make prepush`      | Type-check, smoke and unit tests, module boundaries, build (run by the pre-push hook)                                |
+| `make verify`       | Run every check                                                                                                      |
+| `make hooks-demo`   | Show in a temporary clone that the git hooks block bad commits and pushes; result in `reports/hooks-demo.txt`        |
+| `make deps-demo`    | Break each module boundary rule once and show the check fails; result in `reports/deps-demo.txt`                     |
+| `make report T=N`   | Write `docs/#N/report.md` from fresh runs of every check                                                             |
 
 ## Standards
 
