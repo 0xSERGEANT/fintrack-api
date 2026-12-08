@@ -131,6 +131,7 @@ describe('T2-AC-1 S8 budgets', () => {
             ['a negative limit', { limitMinor: '-5' }],
             ['a decimal limit', { limitMinor: '1.5' }],
             ['a lowercase currency', { currency: 'uah' }],
+            ['a currency that ISO 4217 does not have', { currency: 'ZZZ' }],
             ['a category that is not a UUID', { categoryId: 'food' }],
         ])('answers 400 for %s', async (_name, extra) => {
             const food = await openCategory(api, 'expense');

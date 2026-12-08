@@ -56,6 +56,7 @@ describe('T2-AC-1 S3 accounts', () => {
         ['a name over 100 characters', { name: 'x'.repeat(101), currency: 'UAH' }],
         ['a lowercase currency', { name: 'Cash', currency: 'uah' }],
         ['a currency of two letters', { name: 'Cash', currency: 'UA' }],
+        ['a currency that ISO 4217 does not have', { name: 'Cash', currency: 'ZZZ' }],
         ['a missing currency', { name: 'Cash' }],
         ['a number for the name', { name: 5, currency: 'UAH' }],
     ])('answers 400 for %s', async (_name, payload) => {
