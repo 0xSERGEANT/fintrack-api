@@ -7,11 +7,8 @@ import { CRITICAL_BRANCHES, CRITICAL_FILES, OVERALL_BRANCHES } from './scripts/c
 export default defineConfig({
     test: {
         include: ['tests/**/*.spec.ts'],
-        // The tests of tests/db need a running, migrated PostgreSQL: `make test-db` sets DB_TESTS.
-        exclude:
-            process.env.DB_TESTS === undefined
-                ? [...configDefaults.exclude, 'tests/db/**']
-                : configDefaults.exclude,
+        // These need Docker and have their own configs: `make test-int` and `make e2e`.
+        exclude: [...configDefaults.exclude, 'tests/db/**', 'tests/integration/**', 'tests/e2e/**'],
         // The persistent transform cache is not invalidated when tsconfig.json changes, so a
         // compiler-option change could be tested against stale output.
         fsModuleCache: false,

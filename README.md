@@ -31,6 +31,8 @@ Prerequisites:
 - Node.js 24 or newer.
 - pnpm, pinned in `package.json` (`packageManager`); enable it with `corepack enable pnpm`.
 - GNU Make and Bash. On Windows, run `make` from Git Bash.
+- Docker, running: `make test-int` and `make e2e` start their own PostgreSQL in a container
+  ([ADR 0011](adr/0011-database-of-integration-tests.md)), with no `make db-up` before them.
 
 Configuration comes from environment variables, validated at startup; defaults suit local
 development. To change them, copy [.env.example](.env.example) to `.env`.
@@ -53,7 +55,9 @@ Every check, the tool behind it and where it runs is listed in [standards/checks
 | `make typecheck`    | Type-check the sources                                                                                               |
 | `make deps`         | Check the module boundaries of the spec (dependency-cruiser)                                                         |
 | `make knip`         | Find unused files, exports and dependencies                                                                          |
-| `make test`         | Run all tests                                                                                                        |
+| `make test`         | Run the tests that need no Docker                                                                                    |
+| `make test-int`     | Integration tests on a real PostgreSQL in a container: ports, transactions, HTTP server (needs Docker)               |
+| `make e2e`          | Build, start the application on a real PostgreSQL and run the journey to a statement and `/version` (needs Docker)   |
 | `make coverage`     | All tests with the branch thresholds of task #3, and full unit coverage of `budgets`; reports in `reports/coverage/` |
 | `make unit`         | Run the unit tests (domain logic, services over fake ports, errors, logging)                                         |
 | `make smoke`        | Run the smoke tests (app starts, endpoints answer as specified)                                                      |
@@ -62,9 +66,9 @@ Every check, the tool behind it and where it runs is listed in [standards/checks
 | `make db-down`      | Stop PostgreSQL; the data stays in the Docker volume                                                                 |
 | `make db-migrate`   | Apply the migrations of `prisma/migrations` to the database of `DATABASE_URL`                                        |
 | `make db-reset`     | Delete the local database and its volume, start it again and migrate it                                              |
-| `make test-db`      | Run the tests that need PostgreSQL (the database must be up and migrated)                                            |
+| `make test-db`      | Same as `make test-int` (the name used by the criteria of task #2)                                                   |
 | `make scenarios-db` | Run the scenarios S1-S9 on PostgreSQL (the database must be up and migrated)                                         |
-| `make verify-db`    | Start and migrate PostgreSQL, then run the scenarios on it and the tests that need it                                |
+| `make verify-db`    | Start and migrate PostgreSQL, run the scenarios on it, then `make test-int`                                          |
 | `make failure-demo` | Stop and start the database under the running application: 503 and recovery; result in `reports/failure-demo.txt`    |
 | `make build`        | Compile the sources to `dist/`                                                                                       |
 | `make prepush`      | Type-check, smoke and unit tests, module boundaries, build (run by the pre-push hook)                                |

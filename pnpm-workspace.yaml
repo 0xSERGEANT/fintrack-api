@@ -7,7 +7,12 @@ allowBuilds:
   '@scarf/scarf': false
   # Password hashing (users module); its install script picks the prebuilt native binary.
   argon2: true
+  # Pulled in by Testcontainers (ADR 0011): optional native speed-ups of its SSH and gRPC
+  # clients; a local Docker is used without them.
+  cpu-features: false
   prisma: true
+  protobufjs: false
+  ssh2: false
 
 peerDependencyRules:
   allowedVersions:

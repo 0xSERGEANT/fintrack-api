@@ -1,0 +1,18 @@
+Крок 4. Інтеграційні тести й E2E за ADR 0011.
+
+- Testcontainers: globalSetup піднімає PostgreSQL 17 (той самий тег, що в docker-compose.yml),
+  застосовує міграції й передає DATABASE_URL тестам. Ізоляція - окрема база або очищення таблиць
+  між файлами, без порядку тестів. Потрібен лише запущений Docker, без `make db-up`.
+- `make test-int` (tests/integration): тести з #2, яким потрібна БД (T2-AC-3..5), переходять сюди.
+  docs/#2/ не змінюй: `make test-db` і `make verify-db` з #2 лишаються робочими аліасами на нові
+  цілі, щоб "Verified by" критеріїв #2 і далі виконувались.
+- Інтеграційні (T3-AC-4): контрактні тести портів - один набір для memory і postgres адаптерів;
+  транзакції й ретраї (справжня serialization failure); HTTP-сервер на випадковому порту з
+  справжнім fetch і БД - без Fastify inject.
+- E2E (T3-AC-5) у tests/e2e: `make e2e` збирає застосунок, запускає `node dist/main.js` з GIT_SHA на
+  БД з Testcontainers, проходить сценарій: вхід -> рахунки -> дохід і витрата -> переказ -> бюджет ->
+  виписка сходиться -> /version; потім зупиняє процес навіть після падіння.
+- standards/checks.md - нові рядки; README.md - make-цілі й вимога Docker.
+
+Коміти: Testcontainers і test-int; контрактні тести портів; HTTP-інтеграція; E2E.
+Готово, коли `make verify`, `make test-int` і `make e2e` проходять.
