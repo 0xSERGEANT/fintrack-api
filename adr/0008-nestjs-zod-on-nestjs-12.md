@@ -8,7 +8,7 @@ date: 2026-10-19
 ## Context and Problem Statement
 
 Request DTOs must be validated and described in OpenAPI at `/docs`
-([spec, Acceptance criteria](../spec.md#task-1)). The course stack in
+([spec, Acceptance criteria](../docs/%231/spec.md)). The course stack in
 [ai/context.txt](../ai/context.txt) names Zod through nestjs-zod, but its latest release, 5.5.0,
 declares peer support only up to NestJS 11 and `@nestjs/swagger` 11, while the project runs
 NestJS 12 ([ADR 0001](0001-nestjs-on-fastify.md)). A spike with NestJS 12.1.3, Swagger 12.0.2 and

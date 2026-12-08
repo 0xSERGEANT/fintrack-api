@@ -1,5 +1,6 @@
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
+import { pageQuerySchema } from '../../../common/index.js';
 
 export class CreateCategoryDto extends createZodDto(
     z.object({
@@ -7,3 +8,5 @@ export class CreateCategoryDto extends createZodDto(
         kind: z.enum(['income', 'expense']),
     }),
 ) {}
+
+export class ListCategoriesQueryDto extends createZodDto(pageQuerySchema) {}

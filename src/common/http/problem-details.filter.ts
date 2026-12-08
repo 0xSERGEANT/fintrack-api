@@ -10,7 +10,7 @@ import {
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { ZodValidationException } from 'nestjs-zod';
 import { ZodError } from 'zod';
-import { DomainError, type DomainErrorKind } from '../domain/errors.js';
+import { DomainError, type DomainErrorKind, UnavailableError } from '../domain/errors.js';
 
 /** RFC 9457 problem details. */
 export interface ProblemDetails {
@@ -24,14 +24,17 @@ export interface ProblemDetails {
 }
 
 const STATUS_BY_KIND: Record<DomainErrorKind, HttpStatus> = {
-    invalid: HttpStatus.UNPROCESSABLE_ENTITY,
+    invalid: HttpStatus.BAD_REQUEST,
+    unauthenticated: HttpStatus.UNAUTHORIZED,
     not_found: HttpStatus.NOT_FOUND,
     conflict: HttpStatus.CONFLICT,
+    unprocessable: HttpStatus.UNPROCESSABLE_ENTITY,
+    unavailable: HttpStatus.SERVICE_UNAVAILABLE,
 };
 
 /**
  * Answers every error as `application/problem+json`: domain errors by their kind, HTTP exceptions
- * by their status, validation errors with the invalid fields, anything else (500 included) as
+ * by their status (503 with `Retry-After`), validation errors with the invalid fields, anything else (500 included) as
  * 500 without internal details.
  */
 @Catch()
@@ -46,11 +49,14 @@ export class ProblemDetailsFilter implements ExceptionFilter {
         const problem = this.toProblem(exception, instance);
         // Nest's own messages, such as "Cannot GET /path?query", repeat the full URL.
         const detail = problem.detail.replaceAll(request.url, instance);
-        void http
+        const reply = http
             .getResponse<FastifyReply>()
             .status(problem.status)
-            .header('content-type', 'application/problem+json; charset=utf-8')
-            .send({ ...problem, detail });
+            .header('content-type', 'application/problem+json; charset=utf-8');
+        if (exception instanceof UnavailableError) {
+            reply.header('retry-after', String(exception.retryAfterSeconds));
+        }
+        void reply.send({ ...problem, detail });
     }
 
     private toProblem(exception: unknown, instance: string): ProblemDetails {
@@ -92,7 +98,15 @@ export class ProblemDetailsFilter implements ExceptionFilter {
                 instance,
             };
         }
-        this.logger.error(exception);
+        // The name and message only: a stack, or the message of a driver, may quote SQL or arguments.
+        this.logger.error(
+            exception instanceof Error
+                ? `${exception.name}: ${exception.message}`
+                : 'Unknown error',
+        );
+        if (exception instanceof Error && exception.stack !== undefined) {
+            this.logger.debug(exception.stack);
+        }
         const status = HttpStatus.INTERNAL_SERVER_ERROR;
         return {
             type: 'about:blank',

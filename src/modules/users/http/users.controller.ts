@@ -1,14 +1,18 @@
 import { Controller, Get } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
-import { notImplemented, SpecifiedNotImplemented } from '../../../common/index.js';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { CurrentUserId } from '../../../common/index.js';
+import type { UserView } from '../domain/user.js';
+import { UsersService } from '../users.service.js';
 
 @ApiTags('users')
-@SpecifiedNotImplemented()
+@ApiBearerAuth()
 @Controller('users')
 export class UsersController {
+    constructor(private readonly users: UsersService) {}
+
     /** The signed-in user's profile. */
     @Get('me')
-    me(): never {
-        notImplemented();
+    me(@CurrentUserId() userId: string): Promise<UserView> {
+        return this.users.view(userId);
     }
 }

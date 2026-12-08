@@ -1,0 +1,68 @@
+import { Injectable } from '@nestjs/common';
+import { Money } from '../../../../common/index.js';
+import { Prisma, PrismaService } from '../../../../storage/index.js';
+import type { Movement } from '../../domain/statement.js';
+import type { MovementReader } from '../../ports/movement.reader.js';
+
+interface MovementRow {
+    source: 'transaction' | 'transfer';
+    sourceId: string;
+    occurredAt: Date;
+    amount: bigint;
+    currency: string;
+}
+
+@Injectable()
+export class PostgresMovementReader implements MovementReader {
+    constructor(private readonly prisma: PrismaService) {}
+
+    /** The opening balance: every movement before `at`, summed in one statement. */
+    async balanceBefore(accountId: string, at: Date): Promise<Money> {
+        const rows = await this.prisma.db.$queryRaw<{ currency: string; balance: bigint }[]>`
+            SELECT a.currency,
+                   (
+                       COALESCE((
+                           SELECT SUM(CASE c.kind WHEN 'income' THEN t.amount_minor ELSE -t.amount_minor END)
+                           FROM transactions t JOIN categories c ON c.id = t.category_id
+                           WHERE t.account_id = a.id AND t.occurred_at < ${at}
+                       ), 0)
+                       + COALESCE((SELECT SUM(x.amount_minor) FROM transfers x
+                                   WHERE x.to_account_id = a.id AND x.occurred_at < ${at}), 0)
+                       - COALESCE((SELECT SUM(x.amount_minor) FROM transfers x
+                                   WHERE x.from_account_id = a.id AND x.occurred_at < ${at}), 0)
+                   )::bigint AS balance
+            FROM accounts a
+            WHERE a.id = ${accountId}::uuid
+        `;
+        const row = rows[0];
+        return Money.of(row?.balance ?? 0n, row?.currency ?? 'XXX');
+    }
+
+    /** Transactions and both sides of transfers in `[from, to)`, signed, oldest first. */
+    async movementsBetween(accountId: string, from: Date, to: Date): Promise<readonly Movement[]> {
+        const rows = await this.prisma.db.$queryRaw<MovementRow[]>(Prisma.sql`
+            SELECT m.source, m."sourceId", m."occurredAt", m.amount, a.currency
+            FROM (
+                SELECT 'transaction' AS source, t.id AS "sourceId", t.occurred_at AS "occurredAt",
+                       (CASE c.kind WHEN 'income' THEN t.amount_minor ELSE -t.amount_minor END)::bigint AS amount
+                FROM transactions t JOIN categories c ON c.id = t.category_id
+                WHERE t.account_id = ${accountId}::uuid
+                  AND t.occurred_at >= ${from} AND t.occurred_at < ${to}
+                UNION ALL
+                SELECT 'transfer', x.id, x.occurred_at,
+                       (CASE WHEN x.to_account_id = ${accountId}::uuid THEN x.amount_minor ELSE -x.amount_minor END)::bigint
+                FROM transfers x
+                WHERE (x.to_account_id = ${accountId}::uuid OR x.from_account_id = ${accountId}::uuid)
+                  AND x.occurred_at >= ${from} AND x.occurred_at < ${to}
+            ) m
+            JOIN accounts a ON a.id = ${accountId}::uuid
+            ORDER BY m."occurredAt", m."sourceId"
+        `);
+        return rows.map((row) => ({
+            source: row.source,
+            sourceId: row.sourceId,
+            occurredAt: row.occurredAt,
+            amount: Money.of(row.amount, row.currency),
+        }));
+    }
+}

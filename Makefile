@@ -2,7 +2,7 @@ SHELL := bash
 .SHELLFLAGS := -eu -o pipefail -c
 .DEFAULT_GOAL := help
 
-.PHONY: help setup dev lint format typecheck deps knip test smoke unit build prepush verify hooks-demo deps-demo report
+.PHONY: help setup dev lint format typecheck deps knip test smoke unit scenarios build prepush verify hooks-demo deps-demo report db-up db-down db-migrate db-reset test-db scenarios-db verify-db failure-demo generate
 
 help: ## Show available targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  %-12s %s\n", $$1, $$2}'
@@ -10,10 +10,10 @@ help: ## Show available targets
 setup: ## Install dependencies from the lockfile and the git hooks
 	pnpm install --frozen-lockfile
 
-dev: ## Start the API in watch mode (NODE_ENV=development unless set)
+dev: generate ## Start the API in watch mode (NODE_ENV=development unless set)
 	NODE_ENV=$${NODE_ENV:-development} pnpm exec nest start --watch
 
-lint: ## Check formatting (Prettier), code (ESLint), shell scripts (ShellCheck) and Markdown links (remark)
+lint: generate ## Check formatting (Prettier), code (ESLint), shell scripts (ShellCheck) and Markdown links (remark)
 	pnpm exec prettier --check .
 	pnpm exec eslint . --max-warnings=0
 	pnpm exec shellcheck --severity=style scripts/*.sh
@@ -23,7 +23,7 @@ lint: ## Check formatting (Prettier), code (ESLint), shell scripts (ShellCheck) 
 format: ## Format all files with Prettier
 	pnpm exec prettier --write .
 
-typecheck: ## Type-check the sources
+typecheck: generate ## Type-check the sources
 	pnpm exec tsc --noEmit -p tsconfig.json
 
 deps: ## Check the module boundaries of the spec (dependency-cruiser)
@@ -35,21 +35,24 @@ knip: ## Find unused files, exports and dependencies (knip)
 # Extra Vitest flags; `make report` adds a JSON reporter to count the tests.
 VITEST_FLAGS ?=
 
-test: ## Run all tests
+test: generate ## Run all tests
 	pnpm exec vitest run $(VITEST_FLAGS)
 
-smoke: ## Run the smoke tests (app starts, endpoints answer as specified)
+smoke: generate ## Run the smoke tests (app starts, endpoints answer as specified)
 	pnpm exec vitest run tests/smoke
 
-unit: ## Run the unit tests (Money, problem+json errors, log redaction)
+unit: generate ## Run the unit tests (Money, problem+json errors, log redaction)
 	pnpm exec vitest run tests/unit
 
-build: ## Compile the sources to dist/
+scenarios: generate ## Run the scenarios S1-S9 on the in-memory storage, without a database (T2-AC-1)
+	STORAGE=memory pnpm exec vitest run tests/scenarios $(VITEST_FLAGS)
+
+build: generate ## Compile the sources to dist/
 	pnpm exec nest build
 
-prepush: typecheck smoke unit deps build ## Checks run by the pre-push git hook
+prepush: typecheck smoke unit scenarios deps build ## Checks run by the pre-push git hook
 
-verify: lint typecheck deps knip test build ## Run every check
+verify: lint typecheck deps knip test scenarios build ## Run every check
 
 hooks-demo: ## Show in a temporary clone that git hooks block bad commits (reports/hooks-demo.txt)
 	bash scripts/hooks-demo.sh
@@ -57,6 +60,36 @@ hooks-demo: ## Show in a temporary clone that git hooks block bad commits (repor
 deps-demo: ## Break each module boundary rule once and show the check fails (reports/deps-demo.txt)
 	bash scripts/deps-demo.sh
 
-report: ## Write the section of task T in report.md (make report T=1)
+generate: ## Generate the Prisma client and the build info (sha of /version); neither is in git
+	pnpm exec prisma generate
+	node scripts/write-build-info.mjs
+
+db-up: ## Start PostgreSQL in Docker and wait until it is healthy
+	docker compose up -d --wait db
+
+db-down: ## Stop PostgreSQL; the data stays in the Docker volume
+	docker compose down
+
+db-migrate: ## Apply the migrations of prisma/migrations to the database of DATABASE_URL
+	pnpm exec prisma migrate deploy
+
+db-reset: ## Delete the local database and its volume, start it again and migrate it
+	docker compose down --volumes
+	$(MAKE) db-up
+	$(MAKE) db-migrate
+
+test-db: ## Run the tests that need PostgreSQL (T2-AC-3, T2-AC-4; the database must be up and migrated)
+	DB_TESTS=1 pnpm exec vitest run tests/db --no-file-parallelism $(VITEST_FLAGS)
+
+# The same files as `make scenarios`, unchanged; each file starts from an emptied, migrated database.
+scenarios-db: generate ## Run the scenarios S1-S9 on PostgreSQL (T2-AC-2; the database must be up and migrated)
+	STORAGE=postgres pnpm exec vitest run tests/scenarios --no-file-parallelism $(VITEST_FLAGS)
+
+verify-db: db-up db-migrate scenarios-db test-db ## Start and migrate PostgreSQL, then run the scenarios and the tests that need it
+
+failure-demo: build db-up db-migrate ## Stop and start the database under the running application, show 503 and recovery (reports/failure-demo.txt)
+	bash scripts/failure-demo.sh
+
+report: ## Write docs/#T/report.md from fresh runs of every check (make report T=1)
 	@test -n "$(T)" || { echo "usage: make report T=<task number>" >&2; exit 2; }
 	node scripts/report.mjs $(T)

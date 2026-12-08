@@ -6,8 +6,14 @@
         "src/main.ts",
         // Run as `node scripts/report.mjs` by `make report`; knip does not read the Makefile.
         "scripts/report.mjs",
+        // Read by the Prisma CLI (`make db-migrate`); its import of prisma/config is the use of
+        // the prisma dependency.
+        "prisma.config.mjs",
     ],
     "project": ["src/**/*.ts", "tests/**/*.ts", "scripts/**/*.mjs"],
+    // The plugin only adds prisma/schema.prisma as an entry, a file type that knip does not read;
+    // prisma.config.mjs is an entry anyway and imports prisma/config.
+    "prisma": false,
     "ignoreBinaries": [
         // GNU Make is a system prerequisite listed in README.md, not an npm package.
         "make",

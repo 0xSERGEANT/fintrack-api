@@ -1,14 +1,36 @@
-export { type AppConfig, ConfigError, loadConfig } from './config/config.js';
+export { provideAdapter } from './adapter.js';
+export {
+    APP_CONFIG,
+    type AppConfig,
+    ConfigError,
+    configModule,
+    loadConfig,
+} from './config/config.js';
 export {
     ConflictError,
+    type IdempotencyRecord,
+    IdempotencyStore,
     InvalidInputError,
     MAX_MINOR,
     MIN_MINOR,
     Money,
     type MoneyJson,
     NotFoundError,
+    type Page,
+    type PageQuery,
+    type PageRequest,
+    pageRequestOf,
+    replayOrRun,
+    type Reply,
+    requestHash,
+    toPage,
+    TransactionRunner,
+    UnauthenticatedError,
+    UnavailableError,
+    UnprocessableError,
 } from './domain/index.js';
-export { notImplemented, SpecifiedNotImplemented } from './http/not-implemented.js';
+export { CurrentUserId, IS_PUBLIC, Public } from './http/auth.js';
+export { IdempotencyKey, respond } from './http/idempotency.js';
 export { type ProblemDetails, ProblemDetailsFilter } from './http/problem-details.filter.js';
 export { setupDocs } from './http/docs.js';
 export {
@@ -17,6 +39,7 @@ export {
     idParamsSchema,
     idSchema,
     monthSchema,
+    pageQuerySchema,
     positiveMinorUnitsSchema,
 } from './http/schemas.js';
 export { applySecurity } from './http/security.js';

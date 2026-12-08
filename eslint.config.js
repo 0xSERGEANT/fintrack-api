@@ -5,11 +5,19 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default defineConfig(
-    globalIgnores(['ai/', 'dist/', 'coverage/', 'reports/']),
+    globalIgnores([
+        'ai/',
+        'dist/',
+        'coverage/',
+        'reports/',
+        'src/storage/generated/',
+        'src/health/build-info.generated.ts',
+    ]),
     js.configs.recommended,
     {
-        // Scripts run directly by Node, so Node's globals (process, console) are defined.
-        files: ['scripts/**/*.mjs'],
+        // Scripts and tool configs run directly by Node, so Node's globals (process, console) are
+        // defined.
+        files: ['scripts/**/*.mjs', 'prisma.config.mjs', 'vitest.config.js'],
         languageOptions: { globals: globals.node },
     },
     {

@@ -19,9 +19,9 @@ Husky + lint-staged + commitlint, dependency-cruiser, knip, Docker Compose, GitH
   README.md
   standards/               spec-format.md, adr-template.md, definition-of-done.md, checks.md
   adr/                     NNNN-назва.md (MADR), наскрізна нумерація на весь курс
-  spec.md, audit.md,       одні файли на весь курс у корені; у кожному - розділ на кожне завдання:
-  DEFENSE.md,              <a id="task-N"></a> + заголовок "## Task #N - <title>"; розділ <= 1 сторінки;
-  report.md                PR завдання N додає лише свій розділ, попередні розділи не змінює
+  docs/#N/                 документи завдання N: spec.md, audit.md, DEFENSE.md, report.md; кожен
+                           <= 1 сторінки; PR завдання N змінює лише docs/#N/, попередні не чіпає
+                           (виняток: у #2 документи #1 переносяться з кореня в docs/#1/)
   ai/                      context.txt і prompts/#N/ - слід ШІ
   src/, tests/, scripts/
 
@@ -43,9 +43,9 @@ ADR за MADR; реалістична git-історія; чистий репо�
    й чекай, поки я закомічу. Скрипти, яким потрібні коміти (hooks-demo), комітять лише в тимчасовому клоні.
 6. Мова: уся документація (README, spec, audit, DEFENSE, report, standards, adr), код, коментарі й
    коміти - англійською, включно з назвами розділів. Відповідай мені українською.
-7. На розділ завдання посилайся через якір: DEFENSE.md#task-1. У шляху ai/prompts/#N символ # у Markdown
-   пиши як %23 (ai/prompts/%231/04-spec.txt); у shell бери шлях у лапки; гілки й теги - без #
-   (feature/task-1-foundation, тег task-1).
+7. На документи завдання посилайся шляхом до файлу: docs/#1/DEFENSE.md. Символ # у шляхах docs/#N і
+   ai/prompts/#N у Markdown пиши як %23 (docs/%231/DEFENSE.md, ai/prompts/%231/04-spec.txt); у shell
+   бери шлях у лапки; гілки й теги - без # (feature/task-1-foundation, тег task-1).
 8. Версії пакетів не вигадуй; перевіряй через `pnpm view <pkg> version`.
 9. Комітити, пушити, створювати гілки, теги й PR тобі заборонено - це роблю я. Не запускай git commit,
     git push, git tag, git checkout -b, gh pr та їхні аналоги. Якщо промпт каже "Коміт `...`", "створи

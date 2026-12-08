@@ -6,7 +6,10 @@ import { ConfigError, loadConfig, type ProblemDetails } from '../../src/common/i
 const ID = '3fa85f64-5717-4562-b3fc-2c963f66afa6';
 const AT = '2026-10-21T10:00:00Z';
 
-/** One valid request per domain endpoint of the spec; each must answer 501 in task #1. */
+/**
+ * One valid request per domain endpoint of the spec. In task #1 each answered 501; docs/#2/spec.md
+ * replaces that: they are implemented, and without an access token each answers 401.
+ */
 const DOMAIN_REQUESTS: { method: 'GET' | 'POST' | 'PUT'; url: string; payload?: object }[] = [
     {
         method: 'POST',
@@ -34,7 +37,7 @@ const DOMAIN_REQUESTS: { method: 'GET' | 'POST' | 'PUT'; url: string; payload?: 
     {
         method: 'PUT',
         url: '/budgets',
-        payload: { categoryId: ID, month: '2026-10', limitMinor: '100000' },
+        payload: { categoryId: ID, month: '2026-10', limitMinor: '100000', currency: 'UAH' },
     },
     { method: 'GET', url: '/budgets/2026-10' },
     {
@@ -44,6 +47,15 @@ const DOMAIN_REQUESTS: { method: 'GET' | 'POST' | 'PUT'; url: string; payload?: 
 ];
 
 const PROBLEM_JSON = /^application\/problem\+json/;
+
+/** What production needs and the code does not default (test values). */
+const PRODUCTION_SECRETS = {
+    JWT_SECRET: 'production-test-secret-0123456789abcdef',
+    JWT_TTL_SECONDS: '3600',
+    SEED_EMAIL: 'owner@example.com',
+    SEED_PASSWORD: 'production-test-password',
+    DATABASE_URL: 'postgresql://user:secret@127.0.0.1:5433/fintrack',
+};
 
 describe('T1-AC-5 application', () => {
     describe('configuration', () => {
@@ -55,8 +67,14 @@ describe('T1-AC-5 application', () => {
             );
         });
 
-        it('starts with defaults when nothing is set, production among them (T1-STRUCT-3)', () => {
-            expect(loadConfig({})).toMatchObject({
+        it('requires the secrets in production, the default environment (docs/#2/spec.md)', () => {
+            expect(() => loadConfig({})).toThrow(
+                /JWT_SECRET[\s\S]*JWT_TTL_SECONDS[\s\S]*SEED_EMAIL[\s\S]*SEED_PASSWORD/,
+            );
+        });
+
+        it('starts with defaults when only the secrets are set, production among them (T1-STRUCT-3)', () => {
+            expect(loadConfig(PRODUCTION_SECRETS)).toMatchObject({
                 nodeEnv: 'production',
                 host: '0.0.0.0',
                 port: 3000,
@@ -66,11 +84,19 @@ describe('T1-AC-5 application', () => {
 
     describe('HTTP', () => {
         let app: NestFastifyApplication;
+        let token: string;
 
         beforeAll(async () => {
-            app = await createApp(loadConfig({ NODE_ENV: 'test', LOG_LEVEL: 'silent' }));
+            const config = loadConfig({ NODE_ENV: 'test', LOG_LEVEL: 'silent', STORAGE: 'memory' });
+            app = await createApp(config);
             await app.init();
             await app.getHttpAdapter().getInstance().ready();
+            const login = await app.inject({
+                method: 'POST',
+                url: '/auth/login',
+                payload: { email: config.seedUser.email, password: config.seedUser.password },
+            });
+            token = login.json<{ accessToken: string }>().accessToken;
         });
 
         afterAll(async () => {
@@ -111,17 +137,15 @@ describe('T1-AC-5 application', () => {
             expect(response.headers['content-type']).toMatch(/^text\/html/);
         });
 
-        it.each(DOMAIN_REQUESTS)(
-            '$method $url answers 501 as problem+json',
+        it.each(DOMAIN_REQUESTS.filter((request) => request.url !== '/auth/login'))(
+            '$method $url is no longer 501: it answers 401 problem+json without a token',
             async ({ method, url, payload }) => {
                 const response = await app.inject({ method, url, ...(payload ? { payload } : {}) });
 
-                expect(response.statusCode).toBe(501);
+                expect(response.statusCode).toBe(401);
                 expect(response.headers['content-type']).toMatch(PROBLEM_JSON);
                 expect(response.json<ProblemDetails>()).toMatchObject({
-                    type: 'about:blank',
-                    title: 'Not Implemented',
-                    status: 501,
+                    status: 401,
                     instance: url.split('?')[0],
                 });
             },
@@ -131,6 +155,7 @@ describe('T1-AC-5 application', () => {
             const response = await app.inject({
                 method: 'POST',
                 url: '/accounts',
+                headers: { authorization: `Bearer ${token}` },
                 payload: { name: '', currency: 'uah' },
             });
             const problem = response.json<ProblemDetails>();

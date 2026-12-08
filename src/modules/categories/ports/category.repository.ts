@@ -1,11 +1,17 @@
+import type { Page, PageRequest } from '../../../common/domain/index.js';
 import type { Category } from '../domain/category.js';
 
+/** Injection token of the `CategoryRepository` adapter. */
+export const CATEGORY_REPOSITORY = Symbol('CategoryRepository');
+
 /**
- * Storage of categories; implemented by the storage layer in task #2.
- * @public A port: an adapter implements it in task #2, so nothing imports it yet.
+ * Storage of categories, by user as accounts are. The memory adapter keeps them in the shared
+ * in-memory database, the postgres adapter in the `categories` table.
+ * @public A port: adapters implement it, and the module wires one of them.
  */
 export interface CategoryRepository {
-    findAll(): Promise<readonly Category[]>;
-    findById(id: string): Promise<Category | null>;
-    save(category: Category): Promise<void>;
+    /** One page of the user's categories, in ID order. */
+    list(userId: string, page: PageRequest): Promise<Page<Category>>;
+    findById(userId: string, id: string): Promise<Category | null>;
+    add(category: Category): Promise<void>;
 }

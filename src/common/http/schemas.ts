@@ -4,9 +4,18 @@ import { z } from 'zod';
 
 export const idSchema = z.uuid();
 
+const CURRENCY_MESSAGE = 'must be a three-letter ISO 4217 code such as UAH';
+/** The currencies that the ICU data of Node.js knows; made-up codes such as ZZZ are not among them. */
+const CURRENCIES = new Set(Intl.supportedValuesOf('currency'));
+
+/**
+ * A currency that a client may choose. Only input is checked against the list: `Money` keeps to the
+ * shape of a code, so a stored amount stays readable when ISO 4217 retires its currency.
+ */
 export const currencySchema = z
     .string()
-    .regex(/^[A-Z]{3}$/, 'must be a three-letter ISO 4217 code such as UAH');
+    .regex(/^[A-Z]{3}$/, { error: CURRENCY_MESSAGE, abort: true })
+    .refine((code) => CURRENCIES.has(code), CURRENCY_MESSAGE);
 
 /** An amount in minor units as a string, since JSON has no bigint (ADR 0004); always > 0. */
 export const positiveMinorUnitsSchema = z
@@ -21,3 +30,9 @@ export const monthSchema = z
 export const dateTimeSchema = z.iso.datetime({ offset: true });
 
 export const idParamsSchema = z.object({ id: idSchema });
+
+/** `limit` and `cursor` of every list (docs/#2/spec.md): 1-100 rows, 50 by default. */
+export const pageQuerySchema = z.object({
+    limit: z.coerce.number().int().min(1).max(100).default(50),
+    cursor: z.string().min(1).max(512).optional(),
+});

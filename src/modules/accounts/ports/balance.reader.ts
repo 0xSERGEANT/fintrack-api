@@ -1,10 +1,16 @@
-import type { Money } from '../../../common/index.js';
+import type { Money, Page, PageRequest } from '../../../common/domain/index.js';
+import type { Account, AccountWithBalance } from '../domain/account.js';
+
+/** Injection token of the `BalanceReader` adapter. */
+export const BALANCE_READER = Symbol('BalanceReader');
 
 /**
  * Balances derived from transactions and transfers (ADR 0005). A reader port: query methods only,
  * implemented by storage, so accounts does not import the modules that own those movements.
- * @public A port: an adapter implements it in task #2, so nothing imports it yet.
+ * @public A port: adapters implement it, and the module wires one of them.
  */
 export interface BalanceReader {
-    balanceOf(accountId: string): Promise<Money>;
+    balanceOf(account: Account): Promise<Money>;
+    /** One page of the user's accounts, in ID order, with every balance read in one query. */
+    listWithBalances(userId: string, page: PageRequest): Promise<Page<AccountWithBalance>>;
 }

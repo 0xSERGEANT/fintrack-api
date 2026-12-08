@@ -1,0 +1,22 @@
+Крок 4. Інтеграція БД: заміни статичні дані PostgreSQL за ADR 0009.
+
+- Інфраструктура: docker-compose.yml лише з PostgreSQL 17 (мінорний тег, healthcheck, том, порт на
+  127.0.0.1, облікові дані з .env). Make-цілі db-up (чекає healthcheck, а не sleep), db-down,
+  db-migrate, db-reset. DATABASE_URL, таймаути й пул - у конфігу (Zod), обов'язкові при
+  STORAGE=postgres; .env.example - з коментарем до кожної змінної.
+- Схема: Prisma-схема рівно за spec, перша міграція в git; CHECK, яких Prisma не виражає, - SQL у
+  тій самій міграції. Згенерований клієнт - не в git; винятки knip точкові, без глобів
+  (T1-AI-CUT-1). Тест обмежень БД (T2-AC-4) - вставка повз API, у `make test-db`.
+- Адаптери: postgres на кожен порт; сервіси, domain/ і контролери не змінюються - якщо доводиться,
+  зупинись і покажи, що не так у spec. Запити - як у таблиці spec: агрегати й JOIN, bigint без
+  проміжного number.
+- STORAGE отримує postgres і стає ним за замовчуванням; memory в production - помилка конфігу.
+  /version - sha, записаний під час збірки, а не прочитаний з .git. Тест T2-AC-7 - у `make test`.
+- Перевірка на БД: `make scenarios-db` - той самий tests/scenarios зі STORAGE=postgres на чистій
+  мігрованій БД, без `if (postgres)` (T2-AC-2). Лічильник SQL на HTTP-запит (лише dev і test) і
+  тест T2-AC-3: 1 проти 50 рядків, не більше бюджету зі spec. `make verify-db` = db-up, db-migrate,
+  scenarios-db, test-db. Рядки в standards/checks.md; README.md - Quick start із БД.
+
+Коміти: інфраструктура БД; схема й міграція; адаптери (по два модулі); STORAGE і /version;
+лічильник запитів і тест N+1.
+Готово, коли `make verify` і `make verify-db` проходять.
