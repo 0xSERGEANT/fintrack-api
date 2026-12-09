@@ -58,6 +58,7 @@ Every check, the tool behind it and where it runs is listed in [standards/checks
 | `make test`         | Run the tests that need no Docker                                                                                    |
 | `make test-int`     | Integration tests on a real PostgreSQL in a container: ports, transactions, HTTP server (needs Docker)               |
 | `make e2e`          | Build, start the application on a real PostgreSQL and run the journey to a statement and `/version` (needs Docker)   |
+| `make mutation`     | Mutate the critical logic; fails below a score of 80 %; reports in `reports/mutation/`                               |
 | `make coverage`     | All tests with the branch thresholds of task #3, and full unit coverage of `budgets`; reports in `reports/coverage/` |
 | `make unit`         | Run the unit tests (domain logic, services over fake ports, errors, logging)                                         |
 | `make smoke`        | Run the smoke tests (app starts, endpoints answer as specified)                                                      |
@@ -109,4 +110,4 @@ Decisions are recorded as ADRs in `adr/`, made from the [ADR template](standards
 | ----------------------------------------------- | ------------------------------------ | ---------------------------------------- | -------------------------------------- | ------------------------------------------ |
 | #1 - Foundation and application structure       | [docs/#1/spec.md](docs/%231/spec.md) | [docs/#1/report.md](docs/%231/report.md) | [docs/#1/audit.md](docs/%231/audit.md) | [docs/#1/DEFENSE.md](docs/%231/DEFENSE.md) |
 | #2 - Working application: prototype to database | [docs/#2/spec.md](docs/%232/spec.md) | [docs/#2/report.md](docs/%232/report.md) | [docs/#2/audit.md](docs/%232/audit.md) | [docs/#2/DEFENSE.md](docs/%232/DEFENSE.md) |
-| #3 - Testing                                    | [docs/#3/spec.md](docs/%233/spec.md) |                                          |                                        |                                            |
+| #3 - Testing                                    | [docs/#3/spec.md](docs/%233/spec.md) | [docs/#3/report.md](docs/%233/report.md) |                                        |                                            |

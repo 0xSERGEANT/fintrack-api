@@ -1,8 +1,9 @@
 /**
  * Writes docs/#N/report.md: `make report T=N`.
  *
- * Runs every prerequisite of `make verify` one by one (and of `make verify-db`, when the spec has
- * criteria that need the database), counts the tests from the JSON report of each Vitest run, and
+ * Runs every prerequisite of `make verify` one by one (and of `make verify-db`, when a criterion
+ * needs the database) and the targets the criteria name, counts the tests from the JSON report of
+ * each Vitest run, adds coverage and mutation testing for a spec that names `make mutation`, and
  * maps every acceptance criterion of docs/#N/spec.md to the result of the check its "Verified by"
  * line names: a test by its ID, a make target by running it. The demos in the report are the
  * `make <name>-demo` targets that the criteria name. Only that report is
@@ -13,6 +14,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import prettier from 'prettier';
+import { mutationReport } from './mutation-report.mjs';
 
 const task = process.argv[2] ?? '';
 if (!/^[1-9]\d*$/.test(task)) {
@@ -24,7 +26,17 @@ const ROOT = git(['rev-parse', '--show-toplevel']);
 const DOCS = `docs/#${task}`;
 const REPORT = path.join(ROOT, DOCS, 'report.md');
 // The make targets that run Vitest; each writes its own JSON report, so their results stay apart.
-const VITEST_TARGETS = ['test', 'scenarios', 'scenarios-db', 'test-db'];
+const VITEST_TARGETS = [
+    'test',
+    'coverage',
+    'scenarios',
+    'scenarios-db',
+    'test-db',
+    'test-int',
+    'e2e',
+];
+// A report is made from full runs: nothing is taken from the incremental cache of Stryker.
+const TARGET_ENV = { mutation: { STRYKER_FLAGS: '--force' } };
 const vitestJson = (target) => `reports/vitest-${target}.json`;
 
 function git(args) {
@@ -43,7 +55,9 @@ function make(target, env = {}) {
     const result = spawnSync('make', [target], {
         cwd: ROOT,
         encoding: 'utf8',
-        env: { ...process.env, ...flags, ...env },
+        env: { ...process.env, ...flags, ...TARGET_ENV[target], ...env },
+        // The output of a mutation run is larger than the default of 1 MiB.
+        maxBuffer: 64 * 1024 * 1024,
     });
     return {
         ok: result.status === 0,
@@ -80,10 +94,32 @@ results.set('verify', {
     seconds: steps.reduce((sum, step) => sum + results.get(step).seconds, 0),
 });
 
-// `make verify-db` joins the report when the spec of the task has criteria that need the database.
 const spec = read(`${DOCS}/spec.md`);
+
+// --- Acceptance criteria of the spec -----------------------------------------------------------
+
+const title = /^# (Task #\d+ - .+)$/m.exec(spec)?.[1] ?? `Task #${task}`;
+const criteriaText = spec.slice(spec.indexOf('## Acceptance criteria'));
+
+const criteria = criteriaText
+    .split(/\n(?=- \*\*T\d+-AC-)/)
+    .slice(1)
+    .map((block) => {
+        const id = /^- \*\*(T\d+-AC-\d+(?:-rev\d+)?)\*\*/.exec(block)?.[1] ?? '';
+        const [wording, verifiedBy = ''] = block
+            .replace(/^- \*\*[^*]+\*\*\s*/, '')
+            .split(/\n\s*Verified by:\s*/);
+        return { id, wording: wording.trim(), verifiedBy: verifiedBy.trim() };
+    });
+
+const targetsNamed = ({ verifiedBy }) =>
+    [...verifiedBy.matchAll(/`make ([\w-]+)`/g)].map((match) => match[1]);
+
+// `make verify-db` joins the report when a criterion needs the database of docker compose.
 const dbSteps = targetsOf('verify-db') ?? [];
-const needsDatabase = dbSteps.some((step) => spec.includes(`\`make ${step}\``));
+const needsDatabase = criteria.some((criterion) =>
+    targetsNamed(criterion).some((target) => dbSteps.includes(target)),
+);
 const stepsDb = needsDatabase ? dbSteps : [];
 for (const step of stepsDb) {
     if (!results.has(step)) {
@@ -95,6 +131,13 @@ if (needsDatabase) {
         ok: stepsDb.every((step) => results.get(step).ok),
         seconds: stepsDb.reduce((sum, step) => sum + results.get(step).seconds, 0),
     });
+}
+
+// The targets the criteria name, once each. `make report` is this run (see checkCriterion).
+for (const target of criteria.flatMap(targetsNamed)) {
+    if (target !== 'report' && !results.has(target)) {
+        results.set(target, make(target));
+    }
 }
 
 // --- Tests -------------------------------------------------------------------------------------
@@ -109,6 +152,7 @@ const runs = VITEST_TARGETS.filter(
         file.assertionResults
             .filter((test) => test.status === 'passed' || test.status === 'failed')
             .map((test) => ({
+                target,
                 file: path.relative(ROOT, file.name).replaceAll('\\', '/'),
                 name: [...test.ancestorTitles, test.title].join(' '),
                 passed: test.status === 'passed',
@@ -151,46 +195,83 @@ const fraction = (entry) => (entry ? `${String(entry.passed)}/${String(entry.tot
 const SQL_COUNT = 'reports/sql-count.json';
 const sqlCounts = fs.existsSync(path.join(ROOT, SQL_COUNT)) ? JSON.parse(read(SQL_COUNT)) : [];
 
-// --- Acceptance criteria ----------------------------------------------------------------------
+// --- Coverage and mutation testing -------------------------------------------------------------
 
-const title = /^# (Task #\d+ - .+)$/m.exec(spec)?.[1] ?? `Task #${task}`;
-const criteriaText = spec.slice(spec.indexOf('## Acceptance criteria'));
+const quality = spec.includes('`make mutation`')
+    ? mutationReport({ read, root: ROOT, file: `${DOCS}/mutants.json` })
+    : null;
 
-const criteria = criteriaText
-    .split(/\n(?=- \*\*T\d+-AC-)/)
-    .slice(1)
-    .map((block) => {
-        const id = /^- \*\*(T\d+-AC-\d+(?:-rev\d+)?)\*\*/.exec(block)?.[1] ?? '';
-        const [wording, verifiedBy = ''] = block
-            .replace(/^- \*\*[^*]+\*\*\s*/, '')
-            .split(/\n\s*Verified by:\s*/);
-        return { id, wording: wording.trim(), verifiedBy: verifiedBy.trim() };
+/**
+ * T3-AC-7: when nothing that the numbers depend on has changed since the commit of the committed
+ * report, this run must give the same coverage and mutation score.
+ */
+function sameAsCommitted() {
+    const committed = spawnSync('git', ['show', `HEAD:${DOCS}/report.md`], {
+        cwd: ROOT,
+        encoding: 'utf8',
     });
+    const from = /from commit `([0-9a-f]+)`/.exec(committed.stdout ?? '')?.[1];
+    if (committed.status !== 0 || from === undefined) {
+        return { ok: true, detail: 'no committed report to compare with' };
+    }
+    const inputs = ['src', 'tests', 'prisma', 'pnpm-lock.yaml', 'scripts/critical-files.mjs'];
+    const configs = ['vitest.config.js', 'vitest.mutation.config.js', 'stryker.config.mjs'];
+    const unchanged =
+        spawnSync('git', ['diff', '--quiet', from, '--', ...inputs, ...configs], { cwd: ROOT })
+            .status === 0;
+    if (!unchanged) {
+        return { ok: true, detail: `code or tests changed since ${from}, not compared` };
+    }
+    const ok = quality !== null && committed.stdout.includes(quality.summary);
+    return {
+        ok,
+        detail: `${ok ? 'same' : 'different'} coverage and score as the report of ${from}`,
+    };
+}
 
-function checkCriterion({ id, verifiedBy }) {
+function checkCriterion(criterion) {
+    const { id, verifiedBy } = criterion;
     const baseId = id.replace(/-rev\d+$/, '');
+    const targets = targetsNamed(criterion);
+    const failed = targets.filter((target) => results.get(target)?.ok === false);
     if (verifiedBy.startsWith('test')) {
-        const tests = testCases.filter((test) => test.name.startsWith(`${baseId} `));
-        const ok = tests.length > 0 && tests.every((test) => test.passed);
+        // Only the runs of the targets the line names, when it names any.
+        const tests = testCases.filter(
+            (test) =>
+                test.name.startsWith(`${baseId} `) &&
+                (targets.length === 0 || targets.includes(test.target)),
+        );
+        const ok = tests.length > 0 && tests.every((test) => test.passed) && failed.length === 0;
         return {
             ok,
-            detail: `${String(tests.filter((test) => test.passed).length)}/${String(tests.length)} tests`,
+            detail: [
+                `${String(tests.filter((test) => test.passed).length)}/${String(tests.length)} tests`,
+                ...failed.map((target) => `make ${target}: FAIL`),
+            ].join(', '),
         };
     }
-    const targets = [...verifiedBy.matchAll(/`make ([\w-]+)`/g)].map((match) => match[1]);
     if (targets.length === 0) {
         return { ok: false, detail: `no test or make target in "${verifiedBy}"` };
     }
-    for (const target of targets) {
-        if (!results.has(target)) {
-            results.set(target, make(target));
+    const outcomes = targets.map((target) => {
+        if (target === 'report') {
+            const same = sameAsCommitted();
+            return { ok: same.ok, text: `make report: this run, ${same.detail}` };
         }
+        const { ok } = results.get(target);
+        return { ok, text: `make ${target}: ${mark(ok)}` };
+    });
+    // The mutation score alone is not enough: every mutant left alive needs its class.
+    if (targets.includes('mutation') && quality !== null) {
+        const count = quality.problems.length;
+        outcomes.push({
+            ok: count === 0,
+            text: count === 0 ? 'every mutant classified' : `${String(count)} problems`,
+        });
     }
     return {
-        ok: targets.every((target) => results.get(target).ok),
-        detail: targets
-            .map((target) => `make ${target}: ${mark(results.get(target).ok)}`)
-            .join(', '),
+        ok: outcomes.every((outcome) => outcome.ok),
+        detail: outcomes.map((outcome) => outcome.text).join(', '),
     };
 }
 
@@ -234,7 +315,7 @@ const allOk =
     (!needsDatabase || results.get('verify-db').ok) &&
     versionOk &&
     demos.every((demo) => demo.ok) &&
-    sqlCounts.every((row) => row.ok) &&
+    (!needsDatabase || sqlCounts.every((row) => row.ok)) &&
     checked.every((c) => c.ok);
 const tree = dirty === 0 ? 'clean working tree' : `${String(dirty)} uncommitted paths`;
 
@@ -244,6 +325,7 @@ const markdown = [
     `Generated by \`make report T=${task}\` from commit \`${sha}\` (${date}), ${tree}. Overall: **${mark(allOk)}**.`,
     `Criteria come from [spec.md](../%23${task}/spec.md).`,
     '',
+    ...(quality === null ? [] : [quality.summary, '']),
     '## make verify',
     '',
     '| Step | Result | Time |',
@@ -268,7 +350,7 @@ const markdown = [
         : []),
     '## Tests',
     '',
-    `${String(testCases.filter((test) => test.passed).length)} of ${String(testCases.length)} test runs passed (the scenarios run twice, once per storage).`,
+    `${String(testCases.filter((test) => test.passed).length)} of ${String(testCases.length)} test runs passed (${onPostgres.size > 0 ? 'the scenarios run twice, once per storage' : 'a test that two targets run is counted in each'}).`,
     '',
     '| Run | Folder | Passed |',
     '| --- | --- | --- |',
@@ -277,7 +359,7 @@ const markdown = [
             `| \`make ${target}\` | \`${folder}\` | ${String(passed)}/${String(total)} |`,
     ),
     '',
-    ...(scenarioRows.length > 0
+    ...(onPostgres.size > 0
         ? [
               '## Scenarios on memory and on PostgreSQL',
               '',
@@ -290,7 +372,8 @@ const markdown = [
               '',
           ]
         : []),
-    ...(sqlCounts.length > 0
+    ...(quality?.lines ?? []),
+    ...(sqlCounts.length > 0 && needsDatabase
         ? [
               '## SQL statements per request',
               '',

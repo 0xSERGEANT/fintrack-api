@@ -143,3 +143,15 @@ describe('T1-AC-6 Money', () => {
         });
     });
 });
+
+describe('T3-AC-6 Money signs', () => {
+    it.each([
+        [-1n, false, false],
+        [0n, true, false],
+        [1n, false, true],
+    ])('says whether %s is zero or positive', (amount, zero, positive) => {
+        const money = Money.of(amount, 'UAH');
+
+        expect([money.isZero(), money.isPositive()]).toEqual([zero, positive]);
+    });
+});

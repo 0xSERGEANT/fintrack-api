@@ -1,0 +1,1168 @@
+{
+    "before": {
+        "coverage": {
+            "commit": "3b3e2dc",
+            "overall": 74.92,
+            "files": {
+                "src/storage/postgres-errors.ts": 0,
+                "src/storage/postgres-transaction-runner.ts": 12.5,
+                "src/common/domain/idempotency.ts": 88.88,
+                "src/common/domain/money.ts": 93.75
+            },
+            "otherFiles": 100
+        },
+        "mutation": {
+            "commit": "a7503a3",
+            "killed": 355,
+            "timeout": 5,
+            "survived": 57,
+            "noCoverage": 72
+        }
+    },
+    "groups": [
+        {
+            "class": "Real gap",
+            "reason": "The use cases of accounts had no unit test: archiving, the 404 and 409 codes and the balance limits could change unnoticed.",
+            "action": "Tests in tests/unit/accounts.spec.ts",
+            "mutants": [
+                {
+                    "file": "src/modules/accounts/accounts.service.ts",
+                    "line": 31,
+                    "column": 88,
+                    "mutator": "ArrayDeclaration",
+                    "replacement": "[]",
+                    "end": "31:94"
+                },
+                {
+                    "file": "src/modules/accounts/accounts.service.ts",
+                    "line": 31,
+                    "column": 89,
+                    "mutator": "StringLiteral",
+                    "replacement": "\"\"",
+                    "end": "31:93"
+                },
+                {
+                    "file": "src/modules/accounts/accounts.service.ts",
+                    "line": 36,
+                    "column": 93,
+                    "mutator": "BlockStatement",
+                    "replacement": "{}",
+                    "end": "42:6"
+                },
+                {
+                    "file": "src/modules/accounts/accounts.service.ts",
+                    "line": 37,
+                    "column": 44,
+                    "mutator": "BlockStatement",
+                    "replacement": "{}",
+                    "end": "41:10"
+                },
+                {
+                    "file": "src/modules/accounts/accounts.service.ts",
+                    "line": 40,
+                    "column": 34,
+                    "mutator": "ObjectLiteral",
+                    "replacement": "{}",
+                    "end": "40:84"
+                },
+                {
+                    "file": "src/modules/accounts/accounts.service.ts",
+                    "line": 48,
+                    "column": 56,
+                    "mutator": "BlockStatement",
+                    "replacement": "{}",
+                    "end": "62:6"
+                },
+                {
+                    "file": "src/modules/accounts/accounts.service.ts",
+                    "line": 49,
+                    "column": 44,
+                    "mutator": "BlockStatement",
+                    "replacement": "{}",
+                    "end": "61:10"
+                },
+                {
+                    "file": "src/modules/accounts/accounts.service.ts",
+                    "line": 51,
+                    "column": 17,
+                    "mutator": "ConditionalExpression",
+                    "replacement": "false",
+                    "end": "51:44"
+                },
+                {
+                    "file": "src/modules/accounts/accounts.service.ts",
+                    "line": 51,
+                    "column": 17,
+                    "mutator": "ConditionalExpression",
+                    "replacement": "true",
+                    "end": "51:44"
+                },
+                {
+                    "file": "src/modules/accounts/accounts.service.ts",
+                    "line": 51,
+                    "column": 17,
+                    "mutator": "EqualityOperator",
+                    "replacement": "account.archivedAt === null",
+                    "end": "51:44"
+                },
+                {
+                    "file": "src/modules/accounts/accounts.service.ts",
+                    "line": 51,
+                    "column": 46,
+                    "mutator": "BlockStatement",
+                    "replacement": "{}",
+                    "end": "53:14"
+                },
+                {
+                    "file": "src/modules/accounts/accounts.service.ts",
+                    "line": 54,
+                    "column": 17,
+                    "mutator": "BooleanLiteral",
+                    "replacement": "(await this.balances.balanceOf(account)).isZero()",
+                    "end": "54:67"
+                },
+                {
+                    "file": "src/modules/accounts/accounts.service.ts",
+                    "line": 54,
+                    "column": 17,
+                    "mutator": "ConditionalExpression",
+                    "replacement": "false",
+                    "end": "54:67"
+                },
+                {
+                    "file": "src/modules/accounts/accounts.service.ts",
+                    "line": 54,
+                    "column": 17,
+                    "mutator": "ConditionalExpression",
+                    "replacement": "true",
+                    "end": "54:67"
+                },
+                {
+                    "file": "src/modules/accounts/accounts.service.ts",
+                    "line": 54,
+                    "column": 69,
+                    "mutator": "BlockStatement",
+                    "replacement": "{}",
+                    "end": "59:14"
+                },
+                {
+                    "file": "src/modules/accounts/accounts.service.ts",
+                    "line": 56,
+                    "column": 21,
+                    "mutator": "StringLiteral",
+                    "replacement": "\"\"",
+                    "end": "56:47"
+                },
+                {
+                    "file": "src/modules/accounts/accounts.service.ts",
+                    "line": 70,
+                    "column": 13,
+                    "mutator": "ConditionalExpression",
+                    "replacement": "false",
+                    "end": "70:40"
+                },
+                {
+                    "file": "src/modules/accounts/accounts.service.ts",
+                    "line": 70,
+                    "column": 42,
+                    "mutator": "BlockStatement",
+                    "replacement": "{}",
+                    "end": "72:10"
+                },
+                {
+                    "file": "src/modules/accounts/accounts.service.ts",
+                    "line": 71,
+                    "column": 37,
+                    "mutator": "StringLiteral",
+                    "replacement": "\"\"",
+                    "end": "71:55"
+                },
+                {
+                    "file": "src/modules/accounts/accounts.service.ts",
+                    "line": 82,
+                    "column": 72,
+                    "mutator": "BlockStatement",
+                    "replacement": "{}",
+                    "end": "90:6"
+                },
+                {
+                    "file": "src/modules/accounts/accounts.service.ts",
+                    "line": 83,
+                    "column": 23,
+                    "mutator": "ArithmeticOperator",
+                    "replacement": "(await this.balances.balanceOf(account)).amountMinor - change",
+                    "end": "83:84"
+                },
+                {
+                    "file": "src/modules/accounts/accounts.service.ts",
+                    "line": 84,
+                    "column": 13,
+                    "mutator": "ConditionalExpression",
+                    "replacement": "false",
+                    "end": "84:30"
+                },
+                {
+                    "file": "src/modules/accounts/accounts.service.ts",
+                    "line": 84,
+                    "column": 13,
+                    "mutator": "ConditionalExpression",
+                    "replacement": "false",
+                    "end": "84:51"
+                },
+                {
+                    "file": "src/modules/accounts/accounts.service.ts",
+                    "line": 84,
+                    "column": 13,
+                    "mutator": "EqualityOperator",
+                    "replacement": "after <= MIN_MINOR",
+                    "end": "84:30"
+                },
+                {
+                    "file": "src/modules/accounts/accounts.service.ts",
+                    "line": 84,
+                    "column": 13,
+                    "mutator": "LogicalOperator",
+                    "replacement": "after < MIN_MINOR && after > MAX_MINOR",
+                    "end": "84:51"
+                },
+                {
+                    "file": "src/modules/accounts/accounts.service.ts",
+                    "line": 84,
+                    "column": 34,
+                    "mutator": "ConditionalExpression",
+                    "replacement": "false",
+                    "end": "84:51"
+                },
+                {
+                    "file": "src/modules/accounts/accounts.service.ts",
+                    "line": 84,
+                    "column": 34,
+                    "mutator": "EqualityOperator",
+                    "replacement": "after >= MAX_MINOR",
+                    "end": "84:51"
+                },
+                {
+                    "file": "src/modules/accounts/accounts.service.ts",
+                    "line": 84,
+                    "column": 53,
+                    "mutator": "BlockStatement",
+                    "replacement": "{}",
+                    "end": "89:10"
+                },
+                {
+                    "file": "src/modules/accounts/accounts.service.ts",
+                    "line": 86,
+                    "column": 17,
+                    "mutator": "StringLiteral",
+                    "replacement": "\"\"",
+                    "end": "86:39"
+                },
+                {
+                    "file": "src/modules/accounts/accounts.service.ts",
+                    "line": 94,
+                    "column": 13,
+                    "mutator": "ConditionalExpression",
+                    "replacement": "false",
+                    "end": "94:29"
+                },
+                {
+                    "file": "src/modules/accounts/accounts.service.ts",
+                    "line": 94,
+                    "column": 31,
+                    "mutator": "BlockStatement",
+                    "replacement": "{}",
+                    "end": "96:10"
+                },
+                {
+                    "file": "src/modules/accounts/accounts.service.ts",
+                    "line": 95,
+                    "column": 37,
+                    "mutator": "StringLiteral",
+                    "replacement": "\"\"",
+                    "end": "95:56"
+                },
+                {
+                    "file": "src/modules/accounts/domain/account.ts",
+                    "line": 30,
+                    "column": 86,
+                    "mutator": "BlockStatement",
+                    "replacement": "{}",
+                    "end": "33:2"
+                },
+                {
+                    "file": "src/modules/accounts/domain/account.ts",
+                    "line": 31,
+                    "column": 5,
+                    "mutator": "CallExpression",
+                    "replacement": ";",
+                    "end": "31:26"
+                },
+                {
+                    "file": "src/modules/accounts/domain/account.ts",
+                    "line": 32,
+                    "column": 12,
+                    "mutator": "ObjectLiteral",
+                    "replacement": "{}",
+                    "end": "32:74"
+                },
+                {
+                    "file": "src/modules/accounts/domain/account.ts",
+                    "line": 40,
+                    "column": 21,
+                    "mutator": "LogicalOperator",
+                    "replacement": "account.archivedAt?.toISOString() && null",
+                    "end": "40:62"
+                }
+            ]
+        },
+        {
+            "class": "Real gap",
+            "reason": "No unit test reached transactions: what is stored, the sign of an income and an expense, the list and the scope of the key.",
+            "action": "Tests in tests/unit/transactions.spec.ts",
+            "mutants": [
+                {
+                    "file": "src/modules/transactions/domain/transaction.ts",
+                    "line": 40,
+                    "column": 16,
+                    "mutator": "BlockStatement",
+                    "replacement": "{}",
+                    "end": "49:2"
+                },
+                {
+                    "file": "src/modules/transactions/domain/transaction.ts",
+                    "line": 41,
+                    "column": 12,
+                    "mutator": "ObjectLiteral",
+                    "replacement": "{}",
+                    "end": "48:6"
+                },
+                {
+                    "file": "src/modules/transactions/domain/transaction.ts",
+                    "line": 45,
+                    "column": 32,
+                    "mutator": "ObjectLiteral",
+                    "replacement": "{}",
+                    "end": "45:94"
+                },
+                {
+                    "file": "src/modules/transactions/domain/transaction.ts",
+                    "line": 47,
+                    "column": 15,
+                    "mutator": "ConditionalExpression",
+                    "replacement": "false",
+                    "end": "47:39"
+                },
+                {
+                    "file": "src/modules/transactions/domain/transaction.ts",
+                    "line": 47,
+                    "column": 15,
+                    "mutator": "ConditionalExpression",
+                    "replacement": "false",
+                    "end": "47:60"
+                },
+                {
+                    "file": "src/modules/transactions/domain/transaction.ts",
+                    "line": 47,
+                    "column": 15,
+                    "mutator": "ConditionalExpression",
+                    "replacement": "true",
+                    "end": "47:60"
+                },
+                {
+                    "file": "src/modules/transactions/domain/transaction.ts",
+                    "line": 47,
+                    "column": 15,
+                    "mutator": "EqualityOperator",
+                    "replacement": "input.note !== undefined",
+                    "end": "47:39"
+                },
+                {
+                    "file": "src/modules/transactions/domain/transaction.ts",
+                    "line": 47,
+                    "column": 15,
+                    "mutator": "LogicalOperator",
+                    "replacement": "input.note === undefined && input.note === ''",
+                    "end": "47:60"
+                },
+                {
+                    "file": "src/modules/transactions/domain/transaction.ts",
+                    "line": 47,
+                    "column": 43,
+                    "mutator": "ConditionalExpression",
+                    "replacement": "false",
+                    "end": "47:60"
+                },
+                {
+                    "file": "src/modules/transactions/domain/transaction.ts",
+                    "line": 47,
+                    "column": 43,
+                    "mutator": "EqualityOperator",
+                    "replacement": "input.note !== ''",
+                    "end": "47:60"
+                },
+                {
+                    "file": "src/modules/transactions/domain/transaction.ts",
+                    "line": 47,
+                    "column": 58,
+                    "mutator": "StringLiteral",
+                    "replacement": "\"Stryker was here!\"",
+                    "end": "47:60"
+                },
+                {
+                    "file": "src/modules/transactions/domain/transaction.ts",
+                    "line": 51,
+                    "column": 78,
+                    "mutator": "BlockStatement",
+                    "replacement": "{}",
+                    "end": "60:2"
+                },
+                {
+                    "file": "src/modules/transactions/domain/transaction.ts",
+                    "line": 52,
+                    "column": 12,
+                    "mutator": "ObjectLiteral",
+                    "replacement": "{}",
+                    "end": "59:6"
+                },
+                {
+                    "file": "src/modules/transactions/transactions.service.ts",
+                    "line": 44,
+                    "column": 39,
+                    "mutator": "BlockStatement",
+                    "replacement": "{}",
+                    "end": "51:6"
+                },
+                {
+                    "file": "src/modules/transactions/transactions.service.ts",
+                    "line": 47,
+                    "column": 13,
+                    "mutator": "ObjectLiteral",
+                    "replacement": "{}",
+                    "end": "47:43"
+                },
+                {
+                    "file": "src/modules/transactions/transactions.service.ts",
+                    "line": 48,
+                    "column": 34,
+                    "mutator": "ArrayDeclaration",
+                    "replacement": "[]",
+                    "end": "48:53"
+                },
+                {
+                    "file": "src/modules/transactions/transactions.service.ts",
+                    "line": 48,
+                    "column": 35,
+                    "mutator": "StringLiteral",
+                    "replacement": "\"\"",
+                    "end": "48:46"
+                },
+                {
+                    "file": "src/modules/transactions/transactions.service.ts",
+                    "line": 48,
+                    "column": 48,
+                    "mutator": "StringLiteral",
+                    "replacement": "\"\"",
+                    "end": "48:52"
+                },
+                {
+                    "file": "src/modules/transactions/transactions.service.ts",
+                    "line": 50,
+                    "column": 16,
+                    "mutator": "ObjectLiteral",
+                    "replacement": "{}",
+                    "end": "50:89"
+                },
+                {
+                    "file": "src/modules/transactions/transactions.service.ts",
+                    "line": 61,
+                    "column": 40,
+                    "mutator": "BlockStatement",
+                    "replacement": "{}",
+                    "end": "77:6"
+                },
+                {
+                    "file": "src/modules/transactions/transactions.service.ts",
+                    "line": 62,
+                    "column": 34,
+                    "mutator": "StringLiteral",
+                    "replacement": "\"\"",
+                    "end": "62:54"
+                },
+                {
+                    "file": "src/modules/transactions/transactions.service.ts",
+                    "line": 63,
+                    "column": 32,
+                    "mutator": "ArrowFunction",
+                    "replacement": "() => undefined",
+                    "end": "75:15"
+                },
+                {
+                    "file": "src/modules/transactions/transactions.service.ts",
+                    "line": 64,
+                    "column": 77,
+                    "mutator": "BlockStatement",
+                    "replacement": "{}",
+                    "end": "75:14"
+                },
+                {
+                    "file": "src/modules/transactions/transactions.service.ts",
+                    "line": 71,
+                    "column": 21,
+                    "mutator": "ConditionalExpression",
+                    "replacement": "false",
+                    "end": "71:47"
+                },
+                {
+                    "file": "src/modules/transactions/transactions.service.ts",
+                    "line": 71,
+                    "column": 21,
+                    "mutator": "ConditionalExpression",
+                    "replacement": "true",
+                    "end": "71:47"
+                },
+                {
+                    "file": "src/modules/transactions/transactions.service.ts",
+                    "line": 71,
+                    "column": 21,
+                    "mutator": "EqualityOperator",
+                    "replacement": "category.kind !== 'income'",
+                    "end": "71:47"
+                },
+                {
+                    "file": "src/modules/transactions/transactions.service.ts",
+                    "line": 71,
+                    "column": 39,
+                    "mutator": "StringLiteral",
+                    "replacement": "\"\"",
+                    "end": "71:47"
+                },
+                {
+                    "file": "src/modules/transactions/transactions.service.ts",
+                    "line": 71,
+                    "column": 59,
+                    "mutator": "UnaryOperator",
+                    "replacement": "+change",
+                    "end": "71:66"
+                }
+            ]
+        },
+        {
+            "class": "Real gap",
+            "reason": "Only scenarios checked the rules of a transfer: two accounts, one currency, room on both sides, the view and the scope of the key.",
+            "action": "Tests in tests/unit/transfers.spec.ts",
+            "mutants": [
+                {
+                    "file": "src/modules/transfers/domain/transfer.ts",
+                    "line": 34,
+                    "column": 74,
+                    "mutator": "BlockStatement",
+                    "replacement": "{}",
+                    "end": "38:2"
+                },
+                {
+                    "file": "src/modules/transfers/domain/transfer.ts",
+                    "line": 35,
+                    "column": 9,
+                    "mutator": "ConditionalExpression",
+                    "replacement": "false",
+                    "end": "35:50"
+                },
+                {
+                    "file": "src/modules/transfers/domain/transfer.ts",
+                    "line": 35,
+                    "column": 52,
+                    "mutator": "BlockStatement",
+                    "replacement": "{}",
+                    "end": "37:6"
+                },
+                {
+                    "file": "src/modules/transfers/domain/transfer.ts",
+                    "line": 36,
+                    "column": 37,
+                    "mutator": "StringLiteral",
+                    "replacement": "\"\"",
+                    "end": "36:51"
+                },
+                {
+                    "file": "src/modules/transfers/domain/transfer.ts",
+                    "line": 46,
+                    "column": 9,
+                    "mutator": "ConditionalExpression",
+                    "replacement": "false",
+                    "end": "46:38"
+                },
+                {
+                    "file": "src/modules/transfers/domain/transfer.ts",
+                    "line": 46,
+                    "column": 40,
+                    "mutator": "BlockStatement",
+                    "replacement": "{}",
+                    "end": "51:6"
+                },
+                {
+                    "file": "src/modules/transfers/domain/transfer.ts",
+                    "line": 48,
+                    "column": 13,
+                    "mutator": "StringLiteral",
+                    "replacement": "\"\"",
+                    "end": "48:32"
+                },
+                {
+                    "file": "src/modules/transfers/domain/transfer.ts",
+                    "line": 61,
+                    "column": 66,
+                    "mutator": "BlockStatement",
+                    "replacement": "{}",
+                    "end": "69:2"
+                },
+                {
+                    "file": "src/modules/transfers/domain/transfer.ts",
+                    "line": 62,
+                    "column": 12,
+                    "mutator": "ObjectLiteral",
+                    "replacement": "{}",
+                    "end": "68:6"
+                },
+                {
+                    "file": "src/modules/transfers/transfers.service.ts",
+                    "line": 36,
+                    "column": 79,
+                    "mutator": "BlockStatement",
+                    "replacement": "{}",
+                    "end": "39:6"
+                },
+                {
+                    "file": "src/modules/transfers/transfers.service.ts",
+                    "line": 37,
+                    "column": 77,
+                    "mutator": "ArrayDeclaration",
+                    "replacement": "[]",
+                    "end": "37:96"
+                },
+                {
+                    "file": "src/modules/transfers/transfers.service.ts",
+                    "line": 37,
+                    "column": 78,
+                    "mutator": "StringLiteral",
+                    "replacement": "\"\"",
+                    "end": "37:89"
+                },
+                {
+                    "file": "src/modules/transfers/transfers.service.ts",
+                    "line": 37,
+                    "column": 91,
+                    "mutator": "StringLiteral",
+                    "replacement": "\"\"",
+                    "end": "37:95"
+                },
+                {
+                    "file": "src/modules/transfers/transfers.service.ts",
+                    "line": 38,
+                    "column": 16,
+                    "mutator": "ObjectLiteral",
+                    "replacement": "{}",
+                    "end": "38:86"
+                },
+                {
+                    "file": "src/modules/transfers/transfers.service.ts",
+                    "line": 50,
+                    "column": 9,
+                    "mutator": "CallExpression",
+                    "replacement": ";",
+                    "end": "50:39"
+                },
+                {
+                    "file": "src/modules/transfers/transfers.service.ts",
+                    "line": 51,
+                    "column": 34,
+                    "mutator": "StringLiteral",
+                    "replacement": "\"\"",
+                    "end": "51:51"
+                }
+            ]
+        },
+        {
+            "class": "Real gap",
+            "reason": "Only scenarios checked a period that ends before it starts and an account that is not of the user.",
+            "action": "Tests in tests/unit/statements.spec.ts",
+            "mutants": [
+                {
+                    "file": "src/modules/statements/domain/statement.ts",
+                    "line": 35,
+                    "column": 58,
+                    "mutator": "BlockStatement",
+                    "replacement": "{}",
+                    "end": "39:2"
+                },
+                {
+                    "file": "src/modules/statements/domain/statement.ts",
+                    "line": 36,
+                    "column": 9,
+                    "mutator": "ConditionalExpression",
+                    "replacement": "false",
+                    "end": "36:38"
+                },
+                {
+                    "file": "src/modules/statements/domain/statement.ts",
+                    "line": 36,
+                    "column": 40,
+                    "mutator": "BlockStatement",
+                    "replacement": "{}",
+                    "end": "38:6"
+                },
+                {
+                    "file": "src/modules/statements/domain/statement.ts",
+                    "line": 37,
+                    "column": 37,
+                    "mutator": "StringLiteral",
+                    "replacement": "\"\"",
+                    "end": "37:53"
+                },
+                {
+                    "file": "src/modules/statements/statements.service.ts",
+                    "line": 29,
+                    "column": 9,
+                    "mutator": "CallExpression",
+                    "replacement": ";",
+                    "end": "29:32"
+                },
+                {
+                    "file": "src/modules/statements/statements.service.ts",
+                    "line": 32,
+                    "column": 17,
+                    "mutator": "ConditionalExpression",
+                    "replacement": "false",
+                    "end": "32:33"
+                },
+                {
+                    "file": "src/modules/statements/statements.service.ts",
+                    "line": 32,
+                    "column": 35,
+                    "mutator": "BlockStatement",
+                    "replacement": "{}",
+                    "end": "37:14"
+                },
+                {
+                    "file": "src/modules/statements/statements.service.ts",
+                    "line": 34,
+                    "column": 21,
+                    "mutator": "StringLiteral",
+                    "replacement": "\"\"",
+                    "end": "34:40"
+                }
+            ]
+        },
+        {
+            "class": "Real gap",
+            "reason": "Hashes are stored with their keys: a release that encodes a body differently would refuse to replay them. The code of the 422 was not checked either.",
+            "action": "Tests in tests/unit/idempotency.spec.ts",
+            "mutants": [
+                {
+                    "file": "src/common/domain/idempotency.ts",
+                    "line": 30,
+                    "column": 50,
+                    "mutator": "StringLiteral",
+                    "replacement": "\"\"",
+                    "end": "30:53"
+                },
+                {
+                    "file": "src/common/domain/idempotency.ts",
+                    "line": 35,
+                    "column": 34,
+                    "mutator": "EqualityOperator",
+                    "replacement": "a >= b",
+                    "end": "35:39"
+                },
+                {
+                    "file": "src/common/domain/idempotency.ts",
+                    "line": 37,
+                    "column": 33,
+                    "mutator": "StringLiteral",
+                    "replacement": "\"\"",
+                    "end": "37:36"
+                },
+                {
+                    "file": "src/common/domain/idempotency.ts",
+                    "line": 70,
+                    "column": 17,
+                    "mutator": "StringLiteral",
+                    "replacement": "\"\"",
+                    "end": "70:41"
+                }
+            ]
+        },
+        {
+            "class": "Real gap",
+            "reason": "isZero and isPositive had no case on the other side of zero.",
+            "action": "Test in tests/unit/money.spec.ts",
+            "mutants": [
+                {
+                    "file": "src/common/domain/money.ts",
+                    "line": 70,
+                    "column": 16,
+                    "mutator": "ConditionalExpression",
+                    "replacement": "true",
+                    "end": "70:39"
+                },
+                {
+                    "file": "src/common/domain/money.ts",
+                    "line": 74,
+                    "column": 16,
+                    "mutator": "ConditionalExpression",
+                    "replacement": "false",
+                    "end": "74:37"
+                },
+                {
+                    "file": "src/common/domain/money.ts",
+                    "line": 74,
+                    "column": 16,
+                    "mutator": "EqualityOperator",
+                    "replacement": "this.amountMinor >= 0n",
+                    "end": "74:37"
+                }
+            ]
+        },
+        {
+            "class": "Real gap",
+            "reason": "A cycle through meta must end like one through cause, and a Prisma error with details must still hide its message.",
+            "action": "Tests in tests/unit/postgres-errors.spec.ts",
+            "mutants": [
+                {
+                    "file": "src/storage/postgres-errors.ts",
+                    "line": 64,
+                    "column": 29,
+                    "mutator": "ArithmeticOperator",
+                    "replacement": "depth - 1",
+                    "end": "64:38"
+                },
+                {
+                    "file": "src/storage/postgres-errors.ts",
+                    "line": 65,
+                    "column": 49,
+                    "mutator": "ArithmeticOperator",
+                    "replacement": "depth - 1",
+                    "end": "65:58"
+                },
+                {
+                    "file": "src/storage/postgres-errors.ts",
+                    "line": 106,
+                    "column": 12,
+                    "mutator": "MethodExpression",
+                    "replacement": "describing(error).every(part => typeof part.name === 'string' && /^(PrismaClient|DriverAdapterError|DatabaseError$)/.test(part.name))",
+                    "end": "110:6"
+                }
+            ]
+        },
+        {
+            "class": "Equivalent",
+            "reason": "The names of the keys of one object are unique, so the comparator never gets two equal names, the only case that differs.",
+            "action": "No test",
+            "mutants": [
+                {
+                    "file": "src/common/domain/idempotency.ts",
+                    "line": 35,
+                    "column": 34,
+                    "mutator": "EqualityOperator",
+                    "replacement": "a <= b",
+                    "end": "35:39"
+                },
+                {
+                    "file": "src/common/domain/idempotency.ts",
+                    "line": 35,
+                    "column": 47,
+                    "mutator": "ConditionalExpression",
+                    "replacement": "true",
+                    "end": "35:52"
+                },
+                {
+                    "file": "src/common/domain/idempotency.ts",
+                    "line": 35,
+                    "column": 47,
+                    "mutator": "EqualityOperator",
+                    "replacement": "a >= b",
+                    "end": "35:52"
+                }
+            ]
+        },
+        {
+            "class": "Equivalent",
+            "reason": "The comparator returns 0 instead of 1 for a greater name. The sort of V8 only asks whether the result is negative, so the order is the same.",
+            "action": "No test",
+            "mutants": [
+                {
+                    "file": "src/common/domain/idempotency.ts",
+                    "line": 35,
+                    "column": 47,
+                    "mutator": "ConditionalExpression",
+                    "replacement": "false",
+                    "end": "35:52"
+                },
+                {
+                    "file": "src/common/domain/idempotency.ts",
+                    "line": 35,
+                    "column": 47,
+                    "mutator": "EqualityOperator",
+                    "replacement": "a <= b",
+                    "end": "35:52"
+                }
+            ]
+        },
+        {
+            "class": "Equivalent",
+            "reason": "The extra element is a string, which has none of the fields that are read, so every check ignores it.",
+            "action": "No test",
+            "mutants": [
+                {
+                    "file": "src/storage/postgres-errors.ts",
+                    "line": 57,
+                    "column": 16,
+                    "mutator": "ArrayDeclaration",
+                    "replacement": "[\"Stryker was here\"]",
+                    "end": "57:18"
+                }
+            ]
+        },
+        {
+            "class": "Equivalent",
+            "reason": "Set.has is false for a value that is not a string, so the type check is only there for the compiler.",
+            "action": "No test",
+            "mutants": [
+                {
+                    "file": "src/storage/postgres-errors.ts",
+                    "line": 91,
+                    "column": 18,
+                    "mutator": "ConditionalExpression",
+                    "replacement": "true",
+                    "end": "91:47"
+                }
+            ]
+        },
+        {
+            "class": "Equivalent",
+            "reason": "RegExp.test reads a missing value as the text \"undefined\", which matches neither pattern; the type check is there for the compiler.",
+            "action": "No test",
+            "mutants": [
+                {
+                    "file": "src/storage/postgres-errors.ts",
+                    "line": 92,
+                    "column": 18,
+                    "mutator": "ConditionalExpression",
+                    "replacement": "true",
+                    "end": "92:50"
+                },
+                {
+                    "file": "src/storage/postgres-errors.ts",
+                    "line": 108,
+                    "column": 13,
+                    "mutator": "ConditionalExpression",
+                    "replacement": "true",
+                    "end": "108:42"
+                }
+            ]
+        },
+        {
+            "class": "Equivalent",
+            "reason": "An UnavailableError has its own code, in none of the lists, and no cause or meta, so the rest of the function returns it unchanged too.",
+            "action": "No test",
+            "mutants": [
+                {
+                    "file": "src/storage/postgres-errors.ts",
+                    "line": 122,
+                    "column": 9,
+                    "mutator": "ConditionalExpression",
+                    "replacement": "false",
+                    "end": "122:42"
+                },
+                {
+                    "file": "src/storage/postgres-errors.ts",
+                    "line": 122,
+                    "column": 44,
+                    "mutator": "BlockStatement",
+                    "replacement": "{}",
+                    "end": "124:6"
+                }
+            ]
+        },
+        {
+            "class": "Acceptable",
+            "reason": "The text of an error is for people. Clients act on the status and the problem type, which tests check; pinning each sentence would make every rewording a test change.",
+            "action": "No test",
+            "mutants": [
+                {
+                    "file": "src/common/domain/idempotency.ts",
+                    "line": 71,
+                    "column": 17,
+                    "mutator": "StringLiteral",
+                    "replacement": "\"\"",
+                    "end": "71:73"
+                },
+                {
+                    "file": "src/common/domain/money.ts",
+                    "line": 30,
+                    "column": 17,
+                    "mutator": "StringLiteral",
+                    "replacement": "``",
+                    "end": "30:78"
+                },
+                {
+                    "file": "src/common/domain/money.ts",
+                    "line": 45,
+                    "column": 17,
+                    "mutator": "StringLiteral",
+                    "replacement": "``",
+                    "end": "45:88"
+                },
+                {
+                    "file": "src/common/domain/money.ts",
+                    "line": 86,
+                    "column": 17,
+                    "mutator": "StringLiteral",
+                    "replacement": "``",
+                    "end": "86:73"
+                },
+                {
+                    "file": "src/common/domain/money.ts",
+                    "line": 97,
+                    "column": 13,
+                    "mutator": "StringLiteral",
+                    "replacement": "``",
+                    "end": "97:78"
+                },
+                {
+                    "file": "src/modules/accounts/accounts.service.ts",
+                    "line": 57,
+                    "column": 21,
+                    "mutator": "StringLiteral",
+                    "replacement": "\"\"",
+                    "end": "57:76"
+                },
+                {
+                    "file": "src/modules/accounts/accounts.service.ts",
+                    "line": 71,
+                    "column": 57,
+                    "mutator": "StringLiteral",
+                    "replacement": "``",
+                    "end": "71:84"
+                },
+                {
+                    "file": "src/modules/accounts/accounts.service.ts",
+                    "line": 87,
+                    "column": 17,
+                    "mutator": "StringLiteral",
+                    "replacement": "``",
+                    "end": "87:87"
+                },
+                {
+                    "file": "src/modules/accounts/accounts.service.ts",
+                    "line": 95,
+                    "column": 58,
+                    "mutator": "StringLiteral",
+                    "replacement": "``",
+                    "end": "95:88"
+                },
+                {
+                    "file": "src/modules/budgets/budgets.service.ts",
+                    "line": 44,
+                    "column": 21,
+                    "mutator": "StringLiteral",
+                    "replacement": "``",
+                    "end": "44:66"
+                },
+                {
+                    "file": "src/modules/budgets/budgets.service.ts",
+                    "line": 50,
+                    "column": 21,
+                    "mutator": "StringLiteral",
+                    "replacement": "\"\"",
+                    "end": "50:77"
+                },
+                {
+                    "file": "src/modules/budgets/domain/budget.ts",
+                    "line": 64,
+                    "column": 54,
+                    "mutator": "StringLiteral",
+                    "replacement": "``",
+                    "end": "64:97"
+                },
+                {
+                    "file": "src/modules/statements/domain/statement.ts",
+                    "line": 37,
+                    "column": 55,
+                    "mutator": "StringLiteral",
+                    "replacement": "\"\"",
+                    "end": "37:86"
+                },
+                {
+                    "file": "src/modules/statements/statements.service.ts",
+                    "line": 35,
+                    "column": 21,
+                    "mutator": "StringLiteral",
+                    "replacement": "``",
+                    "end": "35:64"
+                },
+                {
+                    "file": "src/modules/transfers/domain/transfer.ts",
+                    "line": 36,
+                    "column": 53,
+                    "mutator": "StringLiteral",
+                    "replacement": "\"\"",
+                    "end": "36:94"
+                },
+                {
+                    "file": "src/modules/transfers/domain/transfer.ts",
+                    "line": 49,
+                    "column": 13,
+                    "mutator": "StringLiteral",
+                    "replacement": "``",
+                    "end": "49:70"
+                },
+                {
+                    "file": "src/storage/postgres-errors.ts",
+                    "line": 128,
+                    "column": 13,
+                    "mutator": "StringLiteral",
+                    "replacement": "\"\"",
+                    "end": "128:67"
+                },
+                {
+                    "file": "src/storage/postgres-errors.ts",
+                    "line": 135,
+                    "column": 13,
+                    "mutator": "StringLiteral",
+                    "replacement": "\"\"",
+                    "end": "135:54"
+                }
+            ]
+        },
+        {
+            "class": "Acceptable",
+            "reason": "The limit only makes a cycle end. The shapes of ADR 0010 nest at most three levels, so reading the sixth level or not changes no real answer.",
+            "action": "No test",
+            "mutants": [
+                {
+                    "file": "src/storage/postgres-errors.ts",
+                    "line": 56,
+                    "column": 56,
+                    "mutator": "EqualityOperator",
+                    "replacement": "depth >= MAX_DEPTH",
+                    "end": "56:73"
+                }
+            ]
+        },
+        {
+            "class": "Acceptable",
+            "reason": "Differs only for an error whose name starts with DatabaseError and goes on. No dependency has one, and it would only hide its message as well.",
+            "action": "No test",
+            "mutants": [
+                {
+                    "file": "src/storage/postgres-errors.ts",
+                    "line": 109,
+                    "column": 13,
+                    "mutator": "Regex",
+                    "replacement": "/^(PrismaClient|DriverAdapterError|DatabaseError)/",
+                    "end": "109:64"
+                }
+            ]
+        }
+    ]
+}

@@ -2,7 +2,7 @@ SHELL := bash
 .SHELLFLAGS := -eu -o pipefail -c
 .DEFAULT_GOAL := help
 
-.PHONY: help setup dev lint format typecheck deps knip test coverage smoke unit scenarios build prepush verify hooks-demo deps-demo report db-up db-down db-migrate db-reset test-int e2e test-db scenarios-db verify-db failure-demo generate
+.PHONY: help setup dev lint format typecheck deps knip test coverage smoke unit scenarios build prepush verify hooks-demo deps-demo report db-up db-down db-migrate db-reset test-int e2e mutation test-db scenarios-db verify-db failure-demo generate
 
 help: ## Show available targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  %-12s %s\n", $$1, $$2}'
@@ -90,6 +90,12 @@ test-int: generate ## Run the integration tests on a real PostgreSQL (T3-AC-4; n
 # The sha is fixed once, so the build and the journey that reads /version agree on it.
 e2e: ## Build, start the application on a real PostgreSQL and run the journey (T3-AC-5; needs Docker)
 	export GIT_SHA="$${GIT_SHA:-$$(git rev-parse HEAD)}"; 	$(MAKE) build; 	pnpm exec vitest run --config vitest.e2e.config.js $(VITEST_FLAGS)
+
+# Extra Stryker flags; `make report` adds --force, so that its score comes from a full run.
+STRYKER_FLAGS ?=
+
+mutation: generate ## Mutate the critical logic; fails below the score of task 3 (reports/mutation/)
+	pnpm exec stryker run $(STRYKER_FLAGS)
 
 # The name that the criteria of task #2 use for these tests.
 test-db: test-int ## Same as `make test-int`

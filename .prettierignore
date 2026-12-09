@@ -2,5 +2,6 @@ ai/
 dist/
 coverage/
 reports/
+.stryker-tmp/
 pnpm-lock.yaml
 pnpm-workspace.yaml

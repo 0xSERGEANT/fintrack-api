@@ -1,6 +1,7 @@
 /**
  * The critical logic of docs/#3/spec.md, file by file: each has its own branch-coverage threshold
- * (T3-AC-1). One list, so coverage and mutation testing cannot drift apart.
+ * (T3-AC-1), and mutation testing changes exactly these (T3-AC-6). One list, so the two cannot
+ * drift apart.
  */
 export const CRITICAL_FILES = [
     // Money
@@ -29,3 +30,5 @@ export const CRITICAL_FILES = [
 /** Branches, in percent: of each critical file, and of everything that is measured. */
 export const CRITICAL_BRANCHES = 90;
 export const OVERALL_BRANCHES = 80;
+/** Mutation score, in percent, below which `make mutation` fails. */
+export const MUTATION_SCORE = 80;

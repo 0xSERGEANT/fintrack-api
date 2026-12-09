@@ -135,3 +135,18 @@ describe('T3-AC-1 what a database failure answers', () => {
         expect(mapStorageError(failure)).toBe(failure);
     });
 });
+
+describe('T3-AC-6 odd shapes of a database failure', () => {
+    it.each(WRAPPERS.slice(1))('ends a cycle through %s', (_where, wrap) => {
+        const cycle: Record<string, unknown> = {};
+        Object.assign(cycle, wrap(cycle) as object);
+
+        expect(isRetryable(cycle)).toBe(false);
+    });
+
+    it('hides a Prisma error whose details name nothing', () => {
+        const failure = error({ name: 'PrismaClientKnownRequestError', meta: { target: 'email' } });
+
+        expect(mapStorageError(failure)).toMatchObject({ name: 'StorageError' });
+    });
+});

@@ -10,6 +10,7 @@ build/
 # Test & tooling output
 coverage/
 reports/
+.stryker-tmp/
 .eslintcache
 
 # Environment
