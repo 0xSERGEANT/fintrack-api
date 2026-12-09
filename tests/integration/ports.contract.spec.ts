@@ -325,6 +325,27 @@ describe.each([
         });
     });
 
+    // A row of its own on each bound, from each source of movements.
+    describe('statement bounds', () => {
+        it('puts a movement at `from` into the period and one at `to` after it', async () => {
+            await spend(31, A, INCOME, 1000n, at('10-05'));
+            await move(41, A, B, 200n, at('10-05'));
+            await move(42, B, A, 50n, at('10-05'));
+            await spend(32, A, EXPENSE, 7n, at('10-09'));
+            await move(43, A, B, 3n, at('10-09'));
+            await move(44, B, A, 1n, at('10-09'));
+
+            expect(await ports.movements.balanceBefore(A.id, at('10-05'))).toEqual(uah(0n));
+            const period = await ports.movements.movementsBetween(A.id, at('10-05'), at('10-09'));
+            expect(period.map((row) => [row.sourceId, row.amount])).toEqual([
+                [id(31), uah(1000n)],
+                [id(41), uah(-200n)],
+                [id(42), uah(50n)],
+            ]);
+            expect(await ports.movements.balanceBefore(A.id, at('10-09'))).toEqual(uah(850n));
+        });
+    });
+
     describe('idempotency keys', () => {
         const record = {
             key: 'key-1',

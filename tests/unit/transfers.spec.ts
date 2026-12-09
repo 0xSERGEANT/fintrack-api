@@ -9,6 +9,7 @@ import {
 } from '../../src/common/domain/index.js';
 import {
     assertDistinctAccounts,
+    type CreateTransferInput,
     newTransfer,
     type Transfer,
     toTransferView,
@@ -52,7 +53,7 @@ const SHOWN = {
 
 function transfers(balances: Record<string, bigint> = {}) {
     const runner = new RecordingRunner();
-    const store = new FakeIdempotencyStore();
+    const store = new FakeIdempotencyStore(runner);
     const added: Transfer[] = [];
     const listed: { userId: string; page: PageRequest }[] = [];
     const service = new TransfersService(
@@ -73,6 +74,14 @@ function transfers(balances: Record<string, bigint> = {}) {
     );
     return { service, runner, store, added, listed };
 }
+
+/** Another value for each field; a new field of the body does not compile without one. */
+const CHANGED: Record<keyof CreateTransferInput, string> = {
+    fromAccountId: 'usd',
+    toAccountId: 'usd',
+    amountMinor: '6',
+    occurredAt: '2026-10-02T10:00:01Z',
+};
 
 describe('T3-AC-6 transfers', () => {
     it('needs two different accounts', () => {
@@ -106,14 +115,16 @@ describe('T3-AC-6 transfers', () => {
     it('checks both accounts and both balances and stores one transfer in one transaction', async () => {
         const { service, runner, added } = transfers();
 
-        const reply = await service.create(USER, INPUT, undefined);
+        const reply = await service.create(USER, INPUT, 'k1');
 
         expect(runner.calls).toEqual([
+            'find key k1 in transaction',
             'findById from in transaction',
             'findById to in transaction',
             'balanceOf from in transaction',
             'balanceOf to in transaction',
             'add transfer in transaction',
+            'save key k1 in transaction',
         ]);
         expect(reply).toEqual({ statusCode: 201, body: { ...SHOWN, id: added[0]?.id } });
     });
@@ -157,4 +168,17 @@ describe('T3-AC-6 transfers', () => {
         expect(added).toHaveLength(1);
         expect(store.records.get('key')?.requestHash).toBe(requestHash('POST /transfers', INPUT));
     });
+
+    it.each(Object.entries(CHANGED))(
+        'answers 422 to the key with another %s',
+        async (field, to) => {
+            const { service, added } = transfers();
+            await service.create(USER, INPUT, 'k1');
+
+            await expect(
+                service.create(USER, { ...INPUT, [field]: to }, 'k1'),
+            ).rejects.toMatchObject({ code: 'idempotency_key_reused' });
+            expect(added).toHaveLength(1);
+        },
+    );
 });

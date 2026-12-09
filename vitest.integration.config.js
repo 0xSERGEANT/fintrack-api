@@ -4,8 +4,15 @@ import { defineConfig } from 'vitest/config';
 // themselves (ADR 0011); only a running Docker is needed.
 export default defineConfig({
     test: {
-        // query-plans.spec.ts stays in tests/db: docs/#2/DEFENSE.md links to it there.
-        include: ['tests/integration/**/*.spec.ts', 'tests/db/query-plans.spec.ts'],
+        // query-plans.spec.ts stays in tests/db: docs/#2/DEFENSE.md links to it there. The
+        // scenarios of task 2 run here too: they check the SQL of the readers, which no coverage
+        // or mutation score measures (docs/#3/spec.md).
+        include: [
+            'tests/integration/**/*.spec.ts',
+            'tests/db/query-plans.spec.ts',
+            'tests/scenarios/**/*.spec.ts',
+        ],
+        env: { STORAGE: 'postgres' },
         globalSetup: ['tests/support/postgres-container.ts'],
         setupFiles: ['tests/support/empty-database.ts'],
         // One database for the run, so the files run one after another.

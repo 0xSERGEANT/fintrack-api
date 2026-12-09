@@ -15,6 +15,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import prettier from 'prettier';
 import { mutationReport } from './mutation-report.mjs';
+import { compareWithCommitted } from './report-comparison.mjs';
 
 const task = process.argv[2] ?? '';
 if (!/^[1-9]\d*$/.test(task)) {
@@ -201,32 +202,22 @@ const quality = spec.includes('`make mutation`')
     ? mutationReport({ read, root: ROOT, file: `${DOCS}/mutants.json` })
     : null;
 
-/**
- * T3-AC-7: when nothing that the numbers depend on has changed since the commit of the committed
- * report, this run must give the same coverage and mutation score.
- */
+/** T3-AC-7: compared with the report of the last commit that changed it. */
 function sameAsCommitted() {
     const committed = spawnSync('git', ['show', `HEAD:${DOCS}/report.md`], {
         cwd: ROOT,
         encoding: 'utf8',
     });
-    const from = /from commit `([0-9a-f]+)`/.exec(committed.stdout ?? '')?.[1];
-    if (committed.status !== 0 || from === undefined) {
-        return { ok: true, detail: 'no committed report to compare with' };
-    }
     const inputs = ['src', 'tests', 'prisma', 'pnpm-lock.yaml', 'scripts/critical-files.mjs'];
     const configs = ['vitest.config.js', 'vitest.mutation.config.js', 'stryker.config.mjs'];
-    const unchanged =
-        spawnSync('git', ['diff', '--quiet', from, '--', ...inputs, ...configs], { cwd: ROOT })
-            .status === 0;
-    if (!unchanged) {
-        return { ok: true, detail: `code or tests changed since ${from}, not compared` };
-    }
-    const ok = quality !== null && committed.stdout.includes(quality.summary);
-    return {
-        ok,
-        detail: `${ok ? 'same' : 'different'} coverage and score as the report of ${from}`,
-    };
+    return compareWithCommitted({
+        committed: committed.status === 0 ? committed.stdout : null,
+        dirty,
+        unchanged: (from) =>
+            spawnSync('git', ['diff', '--quiet', from, '--', ...inputs, ...configs], { cwd: ROOT })
+                .status === 0,
+        summary: quality?.summary ?? null,
+    });
 }
 
 function checkCriterion(criterion) {

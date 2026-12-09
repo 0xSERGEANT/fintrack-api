@@ -30,11 +30,17 @@ export class RecordingRunner extends TransactionRunner {
 export class FakeIdempotencyStore extends IdempotencyStore {
     readonly records = new Map<string, IdempotencyRecord>();
 
+    constructor(private readonly runner: RecordingRunner) {
+        super();
+    }
+
     find(key: string): Promise<IdempotencyRecord | null> {
+        this.runner.record(`find key ${key}`);
         return Promise.resolve(this.records.get(key) ?? null);
     }
 
     save(record: IdempotencyRecord): Promise<void> {
+        this.runner.record(`save key ${record.key}`);
         this.records.set(record.key, record);
         return Promise.resolve();
     }

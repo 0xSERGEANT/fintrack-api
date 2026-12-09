@@ -84,7 +84,7 @@ db-reset: ## Delete the local database and its volume, start it again and migrat
 	$(MAKE) db-migrate
 
 # Both start their own PostgreSQL in a container (ADR 0011): Docker must run, `make db-up` is not needed.
-test-int: generate ## Run the integration tests on a real PostgreSQL (T3-AC-4; needs Docker)
+test-int: generate ## Run the integration tests and the scenarios on a real PostgreSQL (T3-AC-4; needs Docker)
 	pnpm exec vitest run --config vitest.integration.config.js $(VITEST_FLAGS)
 
 # The sha is fixed once, so the build and the journey that reads /version agree on it.

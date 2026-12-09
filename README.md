@@ -56,7 +56,7 @@ Every check, the tool behind it and where it runs is listed in [standards/checks
 | `make deps`         | Check the module boundaries of the spec (dependency-cruiser)                                                         |
 | `make knip`         | Find unused files, exports and dependencies                                                                          |
 | `make test`         | Run the tests that need no Docker                                                                                    |
-| `make test-int`     | Integration tests on a real PostgreSQL in a container: ports, transactions, HTTP server (needs Docker)               |
+| `make test-int`     | Integration tests on a real PostgreSQL in a container: ports, transactions, HTTP server, scenarios (needs Docker)    |
 | `make e2e`          | Build, start the application on a real PostgreSQL and run the journey to a statement and `/version` (needs Docker)   |
 | `make mutation`     | Mutate the critical logic; fails below a score of 80 %; reports in `reports/mutation/`                               |
 | `make coverage`     | All tests with the branch thresholds of task #3, and full unit coverage of `budgets`; reports in `reports/coverage/` |

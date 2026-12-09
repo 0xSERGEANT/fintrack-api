@@ -10,6 +10,7 @@ import { CategoriesService } from '../../src/modules/categories/categories.servi
 import type { Category } from '../../src/modules/categories/domain/category.js';
 import {
     newTransaction,
+    type RecordTransactionInput,
     type Transaction,
     toTransactionView,
 } from '../../src/modules/transactions/domain/transaction.js';
@@ -55,14 +56,16 @@ const SHOWN = {
 
 function transactions(balance = 0n) {
     const runner = new RecordingRunner();
-    const store = new FakeIdempotencyStore();
+    const store = new FakeIdempotencyStore(runner);
     const added: Transaction[] = [];
     const listed: { userId: string; filter: TransactionFilter; page: PageRequest }[] = [];
     const categories = new CategoriesService(
         {
             list: () => Promise.resolve({ items: [], nextCursor: null }),
-            findById: (_userId, id) =>
-                Promise.resolve([SALARY, FOOD].find((row) => row.id === id) ?? null),
+            findById: (_userId, id) => {
+                runner.record(`findById category ${id}`);
+                return Promise.resolve([SALARY, FOOD].find((row) => row.id === id) ?? null);
+            },
             add: () => Promise.resolve(),
         },
         runner,
@@ -86,6 +89,15 @@ function transactions(balance = 0n) {
     );
     return { service, runner, store, added, listed };
 }
+
+/** Another value for each field; a new field of the body does not compile without one. */
+const CHANGED: Record<keyof RecordTransactionInput, string> = {
+    accountId: 'other',
+    categoryId: 'salary',
+    amountMinor: '2',
+    occurredAt: '2026-10-02T10:00:01Z',
+    note: 'milk',
+};
 
 describe('T3-AC-6 transactions', () => {
     it('takes the currency of the account and the time, category and note of the request', () => {
@@ -124,15 +136,18 @@ describe('T3-AC-6 transactions', () => {
         expect(page).toEqual({ items: [SHOWN], nextCursor: 'next' });
     });
 
-    it('checks the account, then the balance, and stores inside one transaction', async () => {
+    it('looks the key up, checks, stores and saves the key inside one transaction', async () => {
         const { service, runner, added } = transactions();
 
-        const reply = await service.record(USER, INPUT, undefined);
+        const reply = await service.record(USER, INPUT, 'k1');
 
         expect(runner.calls).toEqual([
+            'find key k1 in transaction',
             'findById card in transaction',
+            'findById category food in transaction',
             'balanceOf card in transaction',
             'add transaction in transaction',
+            'save key k1 in transaction',
         ]);
         expect(reply).toEqual({
             statusCode: 201,
@@ -177,4 +192,18 @@ describe('T3-AC-6 transactions', () => {
             requestHash('POST /transactions', INPUT),
         );
     });
+
+    it.each(Object.entries(CHANGED))(
+        'answers 422 to the key with another %s',
+        async (field, to) => {
+            const { service, added } = transactions();
+            const body = { ...INPUT, note: 'bread' };
+            await service.record(USER, body, 'k1');
+
+            await expect(
+                service.record(USER, { ...body, [field]: to }, 'k1'),
+            ).rejects.toMatchObject({ code: 'idempotency_key_reused' });
+            expect(added).toHaveLength(1);
+        },
+    );
 });
