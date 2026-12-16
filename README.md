@@ -74,9 +74,27 @@ Every check, the tool behind it and where it runs is listed in [standards/checks
 | `make build`        | Compile the sources to `dist/`                                                                                       |
 | `make prepush`      | Type-check, smoke and unit tests, module boundaries, build (run by the pre-push hook)                                |
 | `make verify`       | Run every check                                                                                                      |
+| `make commits`      | Check the commit messages of `FROM..TO` (default `origin/main..HEAD`)                                                |
+| `make ci`           | Run what CI requires of a pull request (needs Docker)                                                                |
+| `make protect`      | Print the `gh` commands that apply the ruleset of `main`                                                             |
 | `make hooks-demo`   | Show in a temporary clone that the git hooks block bad commits and pushes; result in `reports/hooks-demo.txt`        |
 | `make deps-demo`    | Break each module boundary rule once and show the check fails; result in `reports/deps-demo.txt`                     |
 | `make report T=N`   | Write `docs/#N/report.md` from fresh runs of every check                                                             |
+
+## CI
+
+GitHub Actions runs [ci.yml](.github/workflows/ci.yml) on every pull request and push to `main`:
+one job per check, each calling a make target (`commits`, `lint`, `typecheck`, `architecture`,
+`coverage`, `integration`, `build`). [mutation.yml](.github/workflows/mutation.yml) runs
+`make mutation` after a push to `main`. To run the same checks locally, with Docker running:
+
+```sh
+make ci
+```
+
+`main` is protected by the ruleset [main.json](.github/rulesets/main.json): changes only through a
+pull request with every CI job green, no force push and no bypass. `make protect` prints how to
+apply it ([ADR 0013](adr/0013-ci-and-branch-protection.md)).
 
 ## Standards
 

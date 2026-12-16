@@ -24,6 +24,8 @@
     "ignoreDependencies": [
         // Run as `nest build` and `nest start` from the Makefile, which knip does not read.
         "@nestjs/cli",
+        // Run as `github-actionlint` by `make lint`, for the same reason.
+        "github-actionlint",
         // Loaded by name as the pino transport in development (src/common/logging/logging.ts).
         "pino-pretty",
     ],
