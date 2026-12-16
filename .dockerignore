@@ -1,0 +1,15 @@
+# An allow list: .env, tests, reports/ and everything else stay out of the build context (T4-AC-6).
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!nest-cli.json
+!tsconfig.json
+!tsconfig.build.json
+!prisma.config.mjs
+!prisma
+!src
+!scripts/write-build-info.mjs
+# Generated in the image from these sources, never taken from the machine that builds.
+src/storage/generated
+src/health/build-info.generated.ts

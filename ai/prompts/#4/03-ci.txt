@@ -1,0 +1,19 @@
+Крок 3. CI і захист main за ADR 0013 і docs/#4/spec.md.
+
+- .github/workflows/ci.yml: тригери pull_request і push у main; job на кожну перевірку зі spec;
+  кожен job викликає make-ціль, а не повторює команди; setup-node з кешем pnpm і corepack;
+  concurrency скасовує застарілі прогони PR; permissions - мінімальні (contents: read); actions
+  закріплені на версіях. Звіти покриття й мутацій - артефактами.
+- Conventional commits: commitlint по всіх комітах PR (`--from` base `--to` head) і по заголовку
+  PR. Мутаційне тестування - як вирішено в spec, без сповільнення кожного PR.
+- `make ci` локально запускає ту саму послідовність, що й CI (T4-AC-1). actionlint для
+  .github/workflows - у `make lint`. Рядки в standards/checks.md.
+- Захист main як код: .github/rulesets/main.json (PR обов'язковий, обов'язкові перевірки - назви
+  рівно як у job, гілка актуальна, без force push і видалення, merge commit дозволений, обхід -
+  нікому). `make protect` друкує команду `gh api` для застосування й експорту - запускаю її я;
+  результат експорту зберігай у reports/ruleset.json для звіту.
+- README.md: розділ CI (що перевіряється, як відтворити локально).
+
+Коміти: workflow CI; commitlint у CI; actionlint і make ci; ruleset і make protect.
+Готово, коли `make verify` і `make ci` проходять локально, а workflow на гілці PR - зелений (його
+запускає мій push).

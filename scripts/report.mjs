@@ -4,6 +4,7 @@
  * Runs every prerequisite of `make verify` one by one (and of `make verify-db`, when a criterion
  * needs the database) and the targets the criteria name, counts the tests from the JSON report of
  * each Vitest run, adds coverage and mutation testing for a spec that names `make mutation`, and
+ * adds what GitHub and staging show for a spec that names `make ci-demo`, and
  * maps every acceptance criterion of docs/#N/spec.md to the result of the check its "Verified by"
  * line names: a test by its ID, a make target by running it. The demos in the report are the
  * `make <name>-demo` targets that the criteria name. Only that report is
@@ -16,6 +17,7 @@ import path from 'node:path';
 import prettier from 'prettier';
 import { mutationReport } from './mutation-report.mjs';
 import { compareWithCommitted } from './report-comparison.mjs';
+import { deliveryReport, EVIDENCE_TARGETS } from './delivery-report.mjs';
 
 const task = process.argv[2] ?? '';
 if (!/^[1-9]\d*$/.test(task)) {
@@ -136,9 +138,16 @@ if (needsDatabase) {
 
 // The targets the criteria name, once each. `make report` is this run (see checkCriterion).
 for (const target of criteria.flatMap(targetsNamed)) {
-    if (target !== 'report' && !results.has(target)) {
+    if (target !== 'report' && !EVIDENCE_TARGETS.includes(target) && !results.has(target)) {
         results.set(target, make(target));
     }
+}
+
+// --- What GitHub and staging show ---------------------------------------------------------------
+
+const delivery = spec.includes('`make ci-demo`') ? deliveryReport({ root: ROOT }) : null;
+for (const [target, result] of delivery?.results ?? []) {
+    results.set(target, result);
 }
 
 // --- Tests -------------------------------------------------------------------------------------
@@ -198,7 +207,8 @@ const sqlCounts = fs.existsSync(path.join(ROOT, SQL_COUNT)) ? JSON.parse(read(SQ
 
 // --- Coverage and mutation testing -------------------------------------------------------------
 
-const quality = spec.includes('`make mutation`')
+// Only for a criterion: a spec may name `make mutation` elsewhere, as the CI table of task #4 does.
+const quality = criteria.some((criterion) => targetsNamed(criterion).includes('mutation'))
     ? mutationReport({ read, root: ROOT, file: `${DOCS}/mutants.json` })
     : null;
 
@@ -260,6 +270,10 @@ function checkCriterion(criterion) {
             text: count === 0 ? 'every mutant classified' : `${String(count)} problems`,
         });
     }
+    // `make ci` shows the checks locally; CI itself has to have run them on main too.
+    if (targets.includes('ci') && delivery !== null) {
+        outcomes.push(delivery.mainRun);
+    }
     return {
         ok: outcomes.every((outcome) => outcome.ok),
         detail: outcomes.map((outcome) => outcome.text).join(', '),
@@ -282,7 +296,7 @@ if (checked.length === 0) {
 
 // The demos are the make targets that the criteria name as `make <name>-demo`.
 const demos = [...results.keys()]
-    .filter((target) => target.endsWith('-demo'))
+    .filter((target) => target.endsWith('-demo') && !EVIDENCE_TARGETS.includes(target))
     .map((target) => {
         const file = `reports/${target}.txt`;
         const lines = fs.existsSync(path.join(ROOT, file))
@@ -306,6 +320,7 @@ const allOk =
     (!needsDatabase || results.get('verify-db').ok) &&
     versionOk &&
     demos.every((demo) => demo.ok) &&
+    (delivery?.ok ?? true) &&
     (!needsDatabase || sqlCounts.every((row) => row.ok)) &&
     checked.every((c) => c.ok);
 const tree = dirty === 0 ? 'clean working tree' : `${String(dirty)} uncommitted paths`;
@@ -364,6 +379,7 @@ const markdown = [
           ]
         : []),
     ...(quality?.lines ?? []),
+    ...(delivery?.lines ?? []),
     ...(sqlCounts.length > 0 && needsDatabase
         ? [
               '## SQL statements per request',

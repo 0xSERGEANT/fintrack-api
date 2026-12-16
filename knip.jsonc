@@ -6,6 +6,10 @@
         "src/main.ts",
         // Run as `node scripts/report.mjs` by `make report`; knip does not read the Makefile.
         "scripts/report.mjs",
+        // Run by `make deploy`; its test starts it as a process, not as an import.
+        "scripts/deploy.mjs",
+        // Run by `make staging-check`.
+        "scripts/staging-check.mjs",
         // Read by the Prisma CLI (`make db-migrate`); its import of prisma/config is the use of
         // the prisma dependency.
         "prisma.config.mjs",
@@ -24,6 +28,8 @@
     "ignoreDependencies": [
         // Run as `nest build` and `nest start` from the Makefile, which knip does not read.
         "@nestjs/cli",
+        // Run as `github-actionlint` by `make lint`, for the same reason.
+        "github-actionlint",
         // Loaded by name as the pino transport in development (src/common/logging/logging.ts).
         "pino-pretty",
     ],
