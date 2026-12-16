@@ -1,0 +1,7 @@
+# Added to docker-compose.load.yml by `make profile`: the application with the probe loaded.
+services:
+    app:
+        command: ['node', '--import', '/probe/profile-probe.mjs', 'dist/main.js']
+        volumes:
+            - ./scripts/profile-probe.mjs:/probe/profile-probe.mjs:ro
+            - ./reports/profile:/profile

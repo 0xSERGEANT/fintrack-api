@@ -14,6 +14,9 @@
         "scripts/seed-load.mjs",
         // Run by `make load`.
         "scripts/load.mjs",
+        // Run by `make profile`; the probe is loaded into the application by its compose file.
+        "scripts/profile.mjs",
+        "scripts/profile-probe.mjs",
         // Read by the Prisma CLI (`make db-migrate`); its import of prisma/config is the use of
         // the prisma dependency.
         "prisma.config.mjs",

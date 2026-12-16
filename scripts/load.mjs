@@ -12,11 +12,9 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { LOCAL, run, startLocal, stopLocal, version } from './load-env.mjs';
+import { k6, LOCAL, startLocal, stopLocal, version } from './load-env.mjs';
 import { seedLoad } from './seed-load.mjs';
 
-const K6 =
-    'grafana/k6:2.4.0@sha256:d41bb79cd8de5a7ad619b53570e3712633e8bff0937010a5c6c57a4747e7a276';
 const SCENARIOS = ['L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'MIX'];
 /** The p95 targets of the spec, in milliseconds, for the local target. */
 const TARGETS = { L1: 100, L2: 100, L3: 150, L4: 150, L5: 150, L6: 500, MIX: 200 };
@@ -54,21 +52,6 @@ function target(name) {
         password: required('STAGING_PASSWORD'),
         rate: 1,
     };
-}
-
-/** One run of k6 in its container; the script is its standard input. */
-function k6(at, environment) {
-    const variables = Object.entries(environment).flatMap(([key, value]) => [
-        '--env',
-        `${key}=${value}`,
-    ]);
-    const network = at.network ? ['--network', at.network] : [];
-    const output = run(
-        'docker',
-        ['run', '--rm', '--interactive', ...network, K6, 'run', '--quiet', ...variables, '-'],
-        { input: fs.readFileSync('scripts/load.k6.js', 'utf8') },
-    );
-    return JSON.parse(output.trim().split('\n').at(-1));
 }
 
 const median = (values) => values.toSorted((a, b) => a - b)[Math.floor(values.length / 2)];
@@ -133,7 +116,7 @@ async function main() {
             const sha = await version(at.baseUrl);
             versions.add(sha);
             await seedLoad(at);
-            const result = k6(at, {
+            const result = await k6(at, {
                 BASE_URL: at.reachedAt,
                 EMAIL: at.email,
                 PASSWORD: at.password,

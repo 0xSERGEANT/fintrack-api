@@ -2,7 +2,9 @@
  * The local target of the load scenarios, for `make load`, `make profile` and `make db-analyze`:
  * the services of docker-compose.load.yml with the image of the working tree and its migrations.
  */
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import { text } from 'node:stream/consumers';
 import { setTimeout as sleep } from 'node:timers/promises';
 
 export const LOCAL = {
@@ -16,9 +18,11 @@ export const LOCAL = {
 };
 
 const IMAGE = 'fintrack-api:load';
+const K6 =
+    'grafana/k6:2.4.0@sha256:d41bb79cd8de5a7ad619b53570e3712633e8bff0937010a5c6c57a4747e7a276';
 
 /** Runs a command; returns its output, throws with what it wrote when it fails. */
-export function run(command, args, options = {}) {
+function run(command, args, options = {}) {
     const result = spawnSync(command, args, {
         encoding: 'utf8',
         maxBuffer: 256 * 1024 * 1024,
@@ -31,7 +35,7 @@ export function run(command, args, options = {}) {
     return result.stdout;
 }
 
-function compose(args, files = []) {
+export function compose(args, files = []) {
     const all = ['docker-compose.load.yml', ...files].flatMap((file) => ['-f', file]);
     return run('docker', ['compose', ...all, ...args]);
 }
@@ -77,4 +81,27 @@ export async function startLocal(files = []) {
 
 export function stopLocal() {
     compose(['down', '--volumes']);
+}
+
+/** One run of scripts/load.k6.js in the container of k6; resolves to the numbers it measured. */
+export async function k6(at, environment) {
+    const variables = Object.entries(environment).flatMap(([key, value]) => [
+        '--env',
+        `${key}=${value}`,
+    ]);
+    const network = at.network ? ['--network', at.network] : [];
+    const child = spawn('docker', [
+        ...['run', '--rm', '--interactive', ...network, K6],
+        ...['run', '--quiet', ...variables, '-'],
+    ]);
+    child.stdin.end(fs.readFileSync('scripts/load.k6.js'));
+    const [output, errors, status] = await Promise.all([
+        text(child.stdout),
+        text(child.stderr),
+        new Promise((resolve) => child.on('close', resolve)),
+    ]);
+    if (status !== 0) {
+        throw new Error(`k6: ${errors.trim().slice(-2000)}`);
+    }
+    return JSON.parse(output.trim().split('\n').at(-1));
 }
