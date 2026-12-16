@@ -2,8 +2,8 @@
 
 ## What and why
 
-The checks of tasks [1](../%231/spec.md)-[3](../%233/spec.md) run only by hand and nothing is
-deployed. #4 blocks merging what fails them and puts every commit of `main` on staging.
+The checks of tasks [1](../%231/spec.md)-[3](../%233/spec.md) block a merge, and every commit of
+`main` goes to staging.
 
 ## CI checks
 
@@ -27,23 +27,23 @@ block a merge.
 ## Merge policy
 
 `main` changes only through a PR with every job green on an up-to-date branch, by a merge commit. No
-force push, deletion, bypass or approval. The repository is public or on GitHub Pro.
+force push, deletion, bypass or approval. The repository is public.
 
 ## Continuous deployment
 
-After a green CI of a push to `main`: push the image that `image` checked, once per sha; apply
-migrations; deploy that image by digest through the platform API. A release counts when the platform
+After a green CI of a push to `main`: push the image that `image` checked, once per sha; deploy it by
+digest through the platform API; it migrates at its start
+([ADR 0016](../../adr/0016-migrations-at-container-start.md)). A release counts when the platform
 reports that deploy live, `/health` is 200 and `/version` is the sha. A failure leaves or restores
-the previous version; the database is not rolled back, so a migration must suit it.
+the previous version; the database is not rolled back: migrations must suit it.
 
-The platform holds `DATABASE_URL`, `JWT_SECRET`, `JWT_TTL_SECONDS` and `SEED_*`. The GitHub
-environment `staging`, open to `main` only, holds `DATABASE_URL` and the platform API key (secrets),
-the service ID and the staging URL (variables).
+Only the platform holds `DATABASE_URL`, `JWT_*` and `SEED_*`. The GitHub environment `staging`, open
+to `main` only, holds the platform API key, the service ID and the staging URL.
 [ADR 0014](../../adr/0014-staging-platform.md): Render and Neon.
 
 ## Out of scope
 
-New API behaviour; load testing and profiling (#5); a production environment.
+New API behaviour; load testing; production.
 
 ## Acceptance criteria
 
@@ -76,3 +76,6 @@ New API behaviour; load testing and profiling (#5); a production environment.
   platform's deploy status and `/version` show; a rollback that was not observed is reported as
   unproven ([audit](../%234/audit.md), T4-CD-1).
   Verified by: test `T4-AC-7` (`make test`)
+- **T4-AC-8** The image migrates before it listens, or stops; migrations change structure only,
+  indexes are built apart.
+  Verified by: make target `make image` and test `T4-AC-8` (`make test`)
