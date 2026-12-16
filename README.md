@@ -67,6 +67,7 @@ Every check, the tool behind it and where it runs is listed in [standards/checks
 | `make db-down`       | Stop PostgreSQL; the data stays in the Docker volume                                                                 |
 | `make db-migrate`    | Apply the migrations of `prisma/migrations` to the database of `DATABASE_URL`                                        |
 | `make seed-load`     | Replace the data of `DATABASE_URL` with the load data set (`SEED_LOAD_RESET=yes` if not local)                       |
+| `make load`          | Run the load scenarios against `TARGET=local` (default) or `staging`; results in `reports/load/` (needs Docker)      |
 | `make db-reset`      | Delete the local database and its volume, start it again and migrate it                                              |
 | `make test-db`       | Same as `make test-int` (the name used by the criteria of task #2)                                                   |
 | `make scenarios-db`  | Run the scenarios S1-S9 on PostgreSQL (the database must be up and migrated)                                         |

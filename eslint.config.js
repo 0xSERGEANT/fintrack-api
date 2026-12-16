@@ -22,6 +22,11 @@ export default defineConfig(
         languageOptions: { globals: globals.node },
     },
     {
+        // Run by k6 in its container, which gives each script the variables of the run.
+        files: ['scripts/load.k6.js'],
+        languageOptions: { globals: { __ENV: 'readonly' } },
+    },
+    {
         files: ['**/*.ts'],
         extends: [tseslint.configs.strictTypeChecked, tseslint.configs.stylisticTypeChecked],
         languageOptions: {

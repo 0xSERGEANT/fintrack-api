@@ -12,6 +12,8 @@
         "scripts/staging-check.mjs",
         // Run by `make seed-load`.
         "scripts/seed-load.mjs",
+        // Run by `make load`.
+        "scripts/load.mjs",
         // Read by the Prisma CLI (`make db-migrate`); its import of prisma/config is the use of
         // the prisma dependency.
         "prisma.config.mjs",

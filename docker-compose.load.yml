@@ -1,0 +1,42 @@
+# The local target of the load scenarios (docs/#5/spec.md): the image of the application with 1 CPU
+# and 512 MB, and a PostgreSQL 17 of its own, apart from the development database. Started by
+# scripts/load-env.mjs; the passwords are for this throwaway database on this machine only.
+name: fintrack-load
+
+services:
+    db:
+        image: postgres:17.12-alpine
+        cpus: 1
+        mem_limit: 1g
+        command: >-
+            postgres -c shared_preload_libraries=pg_stat_statements,auto_explain
+        environment:
+            POSTGRES_USER: load
+            POSTGRES_PASSWORD: load-only
+            POSTGRES_DB: load
+        ports:
+            - '127.0.0.1:5434:5432'
+        healthcheck:
+            test: ['CMD-SHELL', 'pg_isready -U load -d load']
+            interval: 2s
+            timeout: 3s
+            retries: 30
+
+    app:
+        image: fintrack-api:load
+        cpus: 1
+        mem_limit: 512m
+        environment:
+            DATABASE_URL: postgresql://load:load-only@db:5432/load
+            JWT_SECRET: load-only-secret-of-at-least-32-characters
+            JWT_TTL_SECONDS: 3600
+            SEED_EMAIL: owner@example.com
+            SEED_PASSWORD: load-only-password
+            # The scenarios come from one client: its limit must not be what is measured.
+            THROTTLE_LIMIT: 1000000
+            LOG_LEVEL: warn
+        ports:
+            - '127.0.0.1:3100:3000'
+        depends_on:
+            db:
+                condition: service_healthy
