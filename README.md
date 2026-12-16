@@ -144,3 +144,4 @@ Decisions are recorded as ADRs in `adr/`, made from the [ADR template](standards
 | #2 - Working application: prototype to database | [docs/#2/spec.md](docs/%232/spec.md) | [docs/#2/report.md](docs/%232/report.md) | [docs/#2/audit.md](docs/%232/audit.md) | [docs/#2/DEFENSE.md](docs/%232/DEFENSE.md) |
 | #3 - Testing                                    | [docs/#3/spec.md](docs/%233/spec.md) | [docs/#3/report.md](docs/%233/report.md) | [docs/#3/audit.md](docs/%233/audit.md) | [docs/#3/DEFENSE.md](docs/%233/DEFENSE.md) |
 | #4 - CI/CD and deployment                       | [docs/#4/spec.md](docs/%234/spec.md) | [docs/#4/report.md](docs/%234/report.md) | [docs/#4/audit.md](docs/%234/audit.md) | [docs/#4/DEFENSE.md](docs/%234/DEFENSE.md) |
+| #5 - Performance and a library                  | [docs/#5/spec.md](docs/%235/spec.md) |                                          |                                        |                                            |
