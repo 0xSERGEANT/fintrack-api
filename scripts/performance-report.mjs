@@ -7,8 +7,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-/** `baseline` covers every scenario; `after` and `library` those that the fix can change. */
-const LABELS = ['baseline', 'after', 'library'];
+/** `baseline` covers every scenario; `after`, the final code, those that were measured again. */
+const LABELS = ['baseline', 'after'];
 
 const fixed = (value, digits = 1) => value.toFixed(digits);
 
@@ -18,7 +18,6 @@ export function performanceReport({ root, docs }) {
     const row = (label, scenario) => run(label)?.rows.find((entry) => entry.scenario === scenario);
     const before = row('baseline', data.leading);
     const after = row('after', data.leading);
-    const library = row('library', data.leading);
     const spread = Math.max(before?.spread ?? 0, after?.spread ?? 0);
     const gain = before && after ? before.p95 - after.p95 : Number.NaN;
     const loadOk = LABELS.every((label) => run(label)?.rows.length > 0) && gain > spread;
@@ -44,7 +43,7 @@ export function performanceReport({ root, docs }) {
             ),
         ),
         '',
-        `Leading scenario ${data.leading}: p95 ${fixed(before.p95)} ms before, ${fixed(after.p95)} ms after the fix, ${fixed(library.p95)} ms with the library; the gain of ${fixed(gain)} ms against a spread of ${fixed(spread)} ms.`,
+        `Leading scenario ${data.leading}: p95 ${fixed(before.p95)} ms before, ${fixed(after.p95)} ms after; the gain of ${fixed(gain)} ms against a spread of ${fixed(spread)} ms.`,
         '',
         ...data.notes.flatMap((note) => [note, '']),
         '## CPU against waiting, and memory (`make profile`)',

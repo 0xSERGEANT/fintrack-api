@@ -37,6 +37,8 @@ transaction without knowing about it.
 
 - Good, because the list of accounts and the balance check no longer read the movements.
 - Good, because no use case or port changes, and a transfer is still one insert of the application.
+- The migration creates the table and fills it in one transaction on purpose, so that no movement
+  of money is lost; this is an exception to the rule of task 4.
 - Bad, because every movement writes twice, and parallel movements of one account meet on one row:
   one of them is retried ([ADR 0010](0010-write-consistency.md)).
 - Bad, because a small table is read by a Seq Scan, which makes SERIALIZABLE see conflicts between
