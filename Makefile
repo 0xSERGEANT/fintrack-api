@@ -2,7 +2,7 @@ SHELL := bash
 .SHELLFLAGS := -eu -o pipefail -c
 .DEFAULT_GOAL := help
 
-.PHONY: help seed-load load profile setup dev lint format typecheck deps knip test coverage smoke unit scenarios build prepush verify hooks-demo deps-demo report db-up db-down db-migrate db-reset test-int e2e mutation test-db scenarios-db verify-db failure-demo generate commits ci protect image deploy ci-demo staging-check
+.PHONY: help seed-load load profile db-analyze setup dev lint format typecheck deps knip test coverage smoke unit scenarios build prepush verify hooks-demo deps-demo report db-up db-down db-migrate db-reset test-int e2e mutation test-db scenarios-db verify-db failure-demo generate commits ci protect image deploy ci-demo staging-check
 
 help: ## Show available targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  %-12s %s\n", $$1, $$2}'
@@ -113,6 +113,9 @@ load: generate ## Run the load scenarios against TARGET=local|staging (needs Doc
 
 profile: generate ## Profile the local application under MIX load (needs Docker)
 	node scripts/profile.mjs
+
+db-analyze: generate ## EXPLAIN ANALYZE the queries of the load scenarios (needs Docker)
+	node scripts/db-analyze.mjs
 
 db-reset: ## Delete the local database and its volume, start it again and migrate it
 	docker compose down --volumes
