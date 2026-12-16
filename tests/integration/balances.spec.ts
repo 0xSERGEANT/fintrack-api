@@ -106,4 +106,13 @@ describe('T5-AC-7 a stored balance equals its movements (ADR 0016)', () => {
         await db.query('DELETE FROM transactions');
         expect(await balances()).toEqual(['0', '0']);
     });
+
+    it('cannot drift through a change of the kind of a category (T5-LIB-1)', async () => {
+        await record(cash, food, 10);
+
+        await expect(
+            db.query("UPDATE categories SET kind = 'income' WHERE id = $1", [food]),
+        ).rejects.toMatchObject({ code: '23514' });
+        expect(await balances()).toEqual(['-10', '0']);
+    });
 });
