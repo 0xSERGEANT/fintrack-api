@@ -42,9 +42,8 @@ indexes used, missing and unused. An index changes only when a plan and the numb
 
 ## The library
 
-It lives in `packages/<name>` of the pnpm workspace; T5-AC-5 to T5-AC-7 say what it may depend on.
-
-Decision: the boundary of the module and the design of its DI.
+It lives in `packages/accounts` of the pnpm workspace; T5-AC-5 to T5-AC-7 say what it may depend
+on. Its boundary and DI: [ADR 0015](../../adr/0015-accounts-library-boundary-and-di.md).
 
 ## Bottleneck and module
 
