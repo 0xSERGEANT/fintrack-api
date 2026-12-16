@@ -219,8 +219,8 @@ it('T2-AC-9 logs every database operation of a request, and its result, under on
     expect(operationsOf(posts[0])).toEqual([
         'Account.findFirst: ok',
         'Account.findFirst: ok',
-        '$queryRaw transactions: ok',
-        '$queryRaw transactions: ok',
+        '$queryRaw account_balances: ok',
+        '$queryRaw account_balances: ok',
         'Transfer.create: ok',
         'transaction: committed',
     ]);
