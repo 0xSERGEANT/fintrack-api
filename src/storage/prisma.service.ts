@@ -38,6 +38,10 @@ export class PrismaService implements OnModuleDestroy {
                 // gives up half a second later, so a read is 503 within the statement timeout + 1 s.
                 query_timeout: database.statementTimeoutMs + CLIENT_GRACE_MS,
                 max: database.poolMax,
+                // A Seq Scan of a small table locks all of it in a SERIALIZABLE transaction, so writes
+                // on different accounts would conflict and be refused; an index scan does not
+                // (T5-PERF-3). It stays possible where no index fits.
+                options: '-c enable_seqscan=off',
             }),
             log: [{ emit: 'event', level: 'query' }],
         });

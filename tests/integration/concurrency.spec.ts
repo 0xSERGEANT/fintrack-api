@@ -7,7 +7,7 @@ import {
     openCategory,
     startApp,
 } from '../scenarios/helpers.js';
-import { databaseUrl } from '../support/database.js';
+import { connect, databaseUrl } from '../support/database.js';
 
 const ROUNDS = 8;
 /** A storm of retries takes longer than the 5 s that a test gets by default. */
@@ -50,6 +50,15 @@ describe('T2-AC-4 consistency under concurrency', { timeout: STORM_MS }, () => {
             items: { id: string; archivedAt: string | null }[];
         }>();
         return page.items.find((account) => account.id === id)?.archivedAt;
+    }
+
+    async function analyze(): Promise<void> {
+        const client = await connect();
+        try {
+            await client.query('ANALYZE');
+        } finally {
+            await client.end();
+        }
     }
 
     /** The replies that were refused or done, never a crash; the count of the done ones. */
@@ -160,6 +169,8 @@ describe('T2-AC-4 consistency under concurrency', { timeout: STORM_MS }, () => {
 
     it('does not make writes on different accounts conflict (at most 1 of 100 is 503)', async () => {
         const accounts = await Promise.all(Array.from({ length: 100 }, () => openAccount(api)));
+        // What autovacuum does sooner or later: with statistics the planner knows the tables are small.
+        await analyze();
 
         const replies = await Promise.all(
             accounts.map((account, index) =>
