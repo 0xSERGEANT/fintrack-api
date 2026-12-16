@@ -21,33 +21,74 @@ const contexts = (ruleset) =>
     ruleset.rules.find((rule) => rule.type === 'required_status_checks')?.parameters
         .required_status_checks ?? [];
 
-/** The live ruleset of main against the file of the repository. */
+/** A value with keys and lists in one order, so that two of them compare as text. */
+function canonical(value) {
+    if (Array.isArray(value)) {
+        return `[${value.map(canonical).sort().join()}]`;
+    }
+    if (value !== null && typeof value === 'object') {
+        const keys = Object.keys(value).sort();
+        return `{${keys.map((key) => `${key}:${canonical(value[key])}`).join()}}`;
+    }
+    return JSON.stringify(value);
+}
+
+/** What the file says about a ruleset, one entry for each thing that can differ. */
+function settings(ruleset) {
+    const { enforcement, target, conditions, bypass_actors: bypass } = ruleset;
+    const entries = Object.entries({
+        enforcement,
+        target,
+        conditions,
+        bypass_actors: bypass ?? [],
+    });
+    for (const { type, parameters = {} } of ruleset.rules) {
+        entries.push([type, 'present']);
+        for (const [name, value] of Object.entries(parameters)) {
+            entries.push([`${type}.${name}`, value]);
+        }
+    }
+    return new Map(entries.map(([name, value]) => [name, canonical(value)]));
+}
+
+/** The names of the settings that the live ruleset and the file do not agree on. */
+function differences(live, wanted) {
+    const a = settings(live);
+    const b = settings(wanted);
+    return [...new Set([...a.keys(), ...b.keys()])].filter((name) => a.get(name) !== b.get(name));
+}
+
+/**
+ * The live ruleset of main against the file of the repository: every rule parameter is the same, and
+ * no other ruleset covers main.
+ */
 function protection(wanted) {
     try {
-        const id = JSON.parse(gh(['api', 'repos/{owner}/{repo}/rulesets'])).find(
-            (ruleset) => ruleset.name === wanted.name,
-        )?.id;
+        const all = JSON.parse(gh(['api', 'repos/{owner}/{repo}/rulesets']));
+        const id = all.find((ruleset) => ruleset.name === wanted.name)?.id;
         if (id === undefined) {
             throw new Error(`the repository has no ruleset ${wanted.name}`);
         }
         const live = JSON.parse(gh(['api', `repos/{owner}/{repo}/rulesets/${id}`]));
-        const names = (ruleset) =>
-            contexts(ruleset)
-                .map((check) => check.context)
-                .sort();
+        const rules = JSON.parse(gh(['api', 'repos/{owner}/{repo}/rules/branches/main']));
+        const others = [...new Set(rules.map((rule) => rule.ruleset_id))]
+            .filter((other) => other !== id)
+            .map((other) => all.find((ruleset) => ruleset.id === other)?.name ?? String(other));
+        const differs = differences(live, wanted);
+        const ok = differs.length === 0 && others.length === 0;
         const types = live.rules.map((rule) => rule.type).sort();
-        const ok =
-            live.enforcement === 'active' &&
-            (live.bypass_actors ?? []).length === 0 &&
-            wanted.rules.every((rule) => types.includes(rule.type)) &&
-            names(live).join() === names(wanted).join();
+        const checks = contexts(live)
+            .map((check) => check.context)
+            .sort();
         return {
             ok,
             lines: [
                 `- enforcement: ${live.enforcement}; bypass actors: ${(live.bypass_actors ?? []).length}`,
                 `- rules: ${types.join(', ')}`,
-                `- required checks: ${names(live).join(', ')}`,
-                `- same as [${RULESET}](../../${RULESET}): ${mark(ok)}`,
+                `- required checks: ${checks.join(', ')}`,
+                `- differs from [${RULESET}](../../${RULESET}) in: ${differs.join(', ') || 'nothing'}`,
+                `- other rulesets that cover \`main\`: ${others.join(', ') || 'none'}`,
+                `- same as the file and alone: ${mark(ok)}`,
             ],
         };
     } catch (error) {

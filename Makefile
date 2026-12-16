@@ -64,9 +64,8 @@ verify: lint typecheck deps knip coverage scenarios build ## Run every check
 FROM ?= origin/main
 TO ?= HEAD
 
-commits: ## Check that the commits of FROM..TO, and PR_TITLE when set, are Conventional Commits
-	# On main itself the range is empty, which commitlint calls an error.
-	range=$$(git rev-list $(FROM)..$(TO)); if [ -n "$$range" ]; then pnpm exec commitlint --from $(FROM) --to $(TO); fi
+commits: ## Check that the commits of FROM..TO but merges, and PR_TITLE when set, are Conventional Commits
+	range=$$(git rev-list --no-merges $(FROM)..$(TO)); for commit in $$range; do git log -1 --format=%B $$commit | pnpm exec commitlint; done
 	if [ -n "$${PR_TITLE:-}" ]; then printf '%s\n' "$$PR_TITLE" | pnpm exec commitlint; fi
 
 # The required jobs of .github/workflows/ci.yml, in their order (T4-AC-1; needs Docker).
@@ -75,7 +74,7 @@ ci: commits lint typecheck deps knip coverage test-int e2e build image ## Run wh
 image: generate ## Build the Docker image IMAGE (default fintrack-api) and check it (T4-AC-6; needs Docker)
 	bash scripts/image-check.sh
 
-deploy: ## Put IMAGE on staging, smoke test it, roll back on failure (T4-AC-5, T4-AC-7)
+deploy: ## Put IMAGE (by digest) on staging, prove the release, roll back on failure (T4-AC-5, T4-AC-7)
 	node scripts/deploy.mjs
 
 ci-demo: ## Show on GitHub that CI and main refuse each violation; pushes demo branches (needs gh)

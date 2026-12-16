@@ -78,7 +78,7 @@ Every check, the tool behind it and where it runs is listed in [standards/checks
 | `make ci`            | Run what CI requires of a pull request (needs Docker)                                                                |
 | `make protect`       | Print the `gh` commands that apply the ruleset of `main`                                                             |
 | `make image`         | Build the Docker image and check it (needs Docker)                                                                   |
-| `make deploy`        | Put `IMAGE` on staging, smoke test it, roll back on failure                                                          |
+| `make deploy`        | Put `IMAGE` on staging, prove the release, roll back on failure                                                      |
 | `make ci-demo`       | Show on GitHub that CI and `main` refuse each violation (pushes demo branches, needs `gh`)                           |
 | `make staging-check` | Read `/health` and `/version` of staging and its last deploy run (needs `gh`)                                        |
 | `make hooks-demo`    | Show in a temporary clone that the git hooks block bad commits and pushes; result in `reports/hooks-demo.txt`        |
@@ -143,4 +143,4 @@ Decisions are recorded as ADRs in `adr/`, made from the [ADR template](standards
 | #1 - Foundation and application structure       | [docs/#1/spec.md](docs/%231/spec.md) | [docs/#1/report.md](docs/%231/report.md) | [docs/#1/audit.md](docs/%231/audit.md) | [docs/#1/DEFENSE.md](docs/%231/DEFENSE.md) |
 | #2 - Working application: prototype to database | [docs/#2/spec.md](docs/%232/spec.md) | [docs/#2/report.md](docs/%232/report.md) | [docs/#2/audit.md](docs/%232/audit.md) | [docs/#2/DEFENSE.md](docs/%232/DEFENSE.md) |
 | #3 - Testing                                    | [docs/#3/spec.md](docs/%233/spec.md) | [docs/#3/report.md](docs/%233/report.md) | [docs/#3/audit.md](docs/%233/audit.md) | [docs/#3/DEFENSE.md](docs/%233/DEFENSE.md) |
-| #4 - CI/CD and deployment                       | [docs/#4/spec.md](docs/%234/spec.md) |                                          |                                        |                                            |
+| #4 - CI/CD and deployment                       | [docs/#4/spec.md](docs/%234/spec.md) | [docs/#4/report.md](docs/%234/report.md) | [docs/#4/audit.md](docs/%234/audit.md) | [docs/#4/DEFENSE.md](docs/%234/DEFENSE.md) |

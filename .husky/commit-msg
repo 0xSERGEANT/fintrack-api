@@ -1,1 +1,2 @@
-pnpm exec commitlint --edit "$1"
+# A merge commit keeps git's own message; every other commit is a Conventional Commit.
+[ -f "$(git rev-parse --git-path MERGE_HEAD)" ] || pnpm exec commitlint --edit "$1"

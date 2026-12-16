@@ -31,15 +31,22 @@ jobs:
               run: echo "$REGISTRY_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
               env:
                   REGISTRY_TOKEN: ${{ github.token }}
-            - name: Name the image
-              # A registry name has no capitals.
-              run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}:$GITHUB_SHA" >> "$GITHUB_ENV"
-            - name: Build and check the image
-              run: make image
-              env:
-                  GIT_SHA: ${{ github.sha }}
-            - name: Push the image
-              run: docker push "$IMAGE"
+            - name: Take the image that the job `image` checked
+              uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+              with:
+                  name: image
+            - name: Push it once per sha, and name it by digest
+              # A re-run keeps the tag of the first push: what was deployed under a sha stays it.
+              run: |
+                  # A registry name has no capitals.
+                  tag="ghcr.io/${GITHUB_REPOSITORY,,}:$GITHUB_SHA"
+                  if ! docker buildx imagetools inspect "$tag" >/dev/null 2>&1; then
+                      docker load --input image.tar.gz
+                      docker tag fintrack-api "$tag"
+                      docker push "$tag"
+                  fi
+                  digest=$(docker buildx imagetools inspect "$tag" --format '{{.Manifest.Digest}}')
+                  echo "IMAGE=${tag%:*}@$digest" >> "$GITHUB_ENV"
             - name: Apply migrations (release step, before the new version gets traffic)
               run: make db-migrate
               env:
@@ -49,4 +56,5 @@ jobs:
               env:
                   GIT_SHA: ${{ github.sha }}
                   STAGING_URL: ${{ vars.STAGING_URL }}
-                  RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+                  RENDER_SERVICE_ID: ${{ vars.RENDER_SERVICE_ID }}
+                  RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}

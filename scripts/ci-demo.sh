@@ -6,14 +6,23 @@
 # with one deliberate violation, opens a draft pull request, waits for the run of CI and records
 # the failed job; at the end it closes the pull requests and deletes the branches. It needs
 # `gh auth login`, the CI workflow on main and the ruleset of main (`make protect`).
+# BASE is the ref the violations are made on (default origin/main); a pushed branch, such as
+# origin/docs/task-4-report, shows its checks before they are merged.
 # The result is written to reports/ci-demo.txt; the exit code is non-zero if any violation did not
-# make its job red, or main accepted something.
+# make its job red, turned an unrelated job red, or main accepted something.
 set -euo pipefail
 
 ROOT=$(git rev-parse --show-toplevel)
 REPORT="$ROOT/reports/ci-demo.txt"
-VIOLATIONS=(format lint types test build commit)
-declare -A JOB=([format]=lint [lint]=lint [types]=typecheck [test]=coverage [build]=build [commit]=commits)
+BASE=${BASE:-origin/main}
+# At least one violation for every required check of the ruleset.
+VIOLATIONS=(format lint types architecture test integration build image commit title)
+declare -A JOB=(
+    [format]=lint [lint]=lint [types]=typecheck [architecture]=architecture [test]=coverage
+    [integration]=integration [build]=build [image]=image [commit]=commits [title]=commits
+)
+# The other jobs that run the same thing: `integration` and `image` build the application too.
+declare -A RELATED=([build]='integration image')
 declare -A PR=()
 failures=0
 
@@ -56,33 +65,43 @@ trap cleanup EXIT
 git clone --quiet "$(git -C "$ROOT" remote get-url origin)" "$WORK/repo"
 cd "$WORK/repo"
 
+# A spec file with one test that compares `value` with `expected`.
+spec() {
+    printf '%s\n' "import { expect, it } from 'vitest';" '' "$2" '' \
+        "it('is a violation of make ci-demo', () => {" "    expect(value).toBe($3);" '});' >"$1"
+}
+
+# `commit` and `title` change no file: their commit is empty.
 violate() {
     case $1 in
         format) sed -i 's/config.port, config.host/config.port,    config.host/' src/main.ts ;;
         lint) printf 'const unused = 1;\n' >>src/main.ts ;;
-        types) printf "export const ciDemo: number = 'not a number';\n" >>src/main.ts ;;
-        test)
-            printf "%s\n" "import { expect, it } from 'vitest';" '' \
-                "it('fails on purpose', () => {" '    expect(1).toBe(2);' '});' \
-                >tests/unit/ci-demo.spec.ts
-            ;;
+        # A test is type-checked but not built, and Vitest drops the types.
+        types) spec tests/unit/ci-demo.spec.ts "const value: number = 'not a number';" "'not a number'" ;;
+        # A file that nothing imports.
+        architecture) printf 'export const unused = 1;\n' >tests/support/ci-demo.ts ;;
+        test) spec tests/unit/ci-demo.spec.ts 'const value = 1;' 2 ;;
+        integration) spec tests/integration/ci-demo.spec.ts 'const value = 1;' 2 ;;
         # Only the build reads this setting. An empty "include" would not do: nest build exits 0.
         build) sed -i 's/tsconfig.build.json/tsconfig.missing.json/' nest-cli.json ;;
-        commit) printf '\n' >>README.md ;;
+        # The image gets devDependencies; only `make image` looks into it.
+        image) sed -i 's/ --prod --no-optional / --prod /' Dockerfile ;;
     esac
 }
 
 for name in "${VIOLATIONS[@]}"; do
-    git checkout --quiet -B "ci-demo/$name" origin/main
+    git checkout --quiet -B "ci-demo/$name" "$BASE"
     violate "$name"
     git add --all
     message="test: break $name on purpose"
-    [ "$name" = commit ] && message='a message without a type'
+    [ "$name" = commit ] && message='fixup! break the commit convention'
+    title="test: ci demo, $name"
+    [ "$name" = title ] && title='Revert the convention, no type'
     # --no-verify only here: the point is that CI catches what got past the local hooks.
-    git commit --quiet --no-verify -m "$message"
+    git commit --quiet --no-verify --allow-empty -m "$message"
     git push --quiet origin "ci-demo/$name"
     PR[$name]=$(gh pr create --draft --base main --head "ci-demo/$name" \
-        --title "test: ci demo, $name" --body 'Opened by make ci-demo; it must stay red.')
+        --title "$title" --body 'Opened by make ci-demo; it must stay red.')
 done
 
 for name in "${VIOLATIONS[@]}"; do
@@ -100,10 +119,16 @@ for name in "${VIOLATIONS[@]}"; do
     gh run watch "$run" >/dev/null || true
     url=$(gh run view "$run" --json url --jq .url)
     red=$(gh run view "$run" --json jobs --jq '[.jobs[] | select(.conclusion == "failure") | .name] | join(" ")')
-    if [[ " $red " == *" ${JOB[$name]} "* ]]; then
-        pass "$name -> job ${JOB[$name]} red: $url"
-    else
+    unrelated=''
+    for job in $red; do
+        [[ " ${JOB[$name]} ${RELATED[$name]:-} " == *" $job "* ]] || unrelated+=" $job"
+    done
+    if [[ " $red " != *" ${JOB[$name]} "* ]]; then
         fail "$name -> job ${JOB[$name]} not red (red jobs: ${red:-none}): $url"
+    elif [ -n "$unrelated" ]; then
+        fail "$name -> job ${JOB[$name]} red, and unrelated ones ($unrelated ): $url"
+    else
+        pass "$name -> job ${JOB[$name]} red: $url"
     fi
 done
 

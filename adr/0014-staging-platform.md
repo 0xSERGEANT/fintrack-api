@@ -29,9 +29,9 @@ documentation on 2026-12-16.
 
 ## Decision Outcome
 
-Chosen option: "Render and Neon", because it is free without a
-time limit on the database, a
-[deploy hook](https://render.com/docs/deploy-hooks) takes the image tag, and a
+Chosen option: "Render and Neon", because it is free without a time limit on the database, its
+[API](https://api-docs.render.com/reference/create-deploy) takes an image by digest and reports the
+status of that very deploy, and a
 [new version that fails its health check](https://render.com/docs/health-checks) gets no traffic.
 Neon offers [PostgreSQL 17](https://neon.com/docs/postgresql/postgres-version-policy).
 
@@ -44,11 +44,11 @@ Neon offers [PostgreSQL 17](https://neon.com/docs/postgresql/postgres-version-po
   migrations run in the deploy workflow, so `DATABASE_URL` is also a GitHub secret.
 - Bad, because there are two vendors, and the Neon database also sleeps after 5 idle minutes
   ([plans](https://neon.com/docs/introduction/plans)).
+- Bad, because an [API key](https://render.com/docs/api-keys) is one more secret; it is limited to
+  one workspace and needs the right to run deploys.
 - Bad, because a free service rolls back only to its
-  [two latest deploys](https://render.com/docs/rollbacks); the workflow redeploys the previous image
-  instead.
-- Bad, because the deploy hook page does not say whether free services have hooks: the first deploy
-  proves it.
+  [two latest deploys](https://render.com/docs/rollbacks); the workflow rolls back to the deploy
+  that was live, which is one of them.
 
 Pros and cons of the rejected options:
 
@@ -64,5 +64,5 @@ Pros and cons of the rejected options:
 
 ## Confirmation
 
-`make staging-check` reads `/health` and `/version` of staging (T4-AC-4, T4-AC-5); the test
-`T4-AC-7` runs the deploy script against a failing staging.
+`make staging-check` reads `/health` and `/version` of staging (T4-AC-4, T4-AC-5); the tests
+`T4-AC-7` run the deploy script against a fake platform.
