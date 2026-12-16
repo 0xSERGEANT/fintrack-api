@@ -2,7 +2,7 @@ SHELL := bash
 .SHELLFLAGS := -eu -o pipefail -c
 .DEFAULT_GOAL := help
 
-.PHONY: help setup dev lint format typecheck deps knip test smoke unit scenarios build prepush verify hooks-demo deps-demo report db-up db-down db-migrate db-reset test-db scenarios-db verify-db failure-demo generate
+.PHONY: help setup dev lint format typecheck deps knip test coverage smoke unit scenarios build prepush verify hooks-demo deps-demo report db-up db-down db-migrate db-reset test-int e2e mutation test-db scenarios-db verify-db failure-demo generate
 
 help: ## Show available targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  %-12s %s\n", $$1, $$2}'
@@ -35,13 +35,18 @@ knip: ## Find unused files, exports and dependencies (knip)
 # Extra Vitest flags; `make report` adds a JSON reporter to count the tests.
 VITEST_FLAGS ?=
 
-test: generate ## Run all tests
+test: generate ## Run the tests that need no Docker
 	pnpm exec vitest run $(VITEST_FLAGS)
+
+# The tests of `make test` with branch thresholds, then the unit tests alone on budgets.
+coverage: generate ## Run all tests with the branch-coverage thresholds of task 3 (reports/coverage/)
+	pnpm exec vitest run --coverage $(VITEST_FLAGS)
+	pnpm exec vitest run --config vitest.full-module.config.js --coverage
 
 smoke: generate ## Run the smoke tests (app starts, endpoints answer as specified)
 	pnpm exec vitest run tests/smoke
 
-unit: generate ## Run the unit tests (Money, problem+json errors, log redaction)
+unit: generate ## Run the unit tests (domain logic, services over fake ports, errors, logging)
 	pnpm exec vitest run tests/unit
 
 scenarios: generate ## Run the scenarios S1-S9 on the in-memory storage, without a database (T2-AC-1)
@@ -52,7 +57,7 @@ build: generate ## Compile the sources to dist/
 
 prepush: typecheck smoke unit scenarios deps build ## Checks run by the pre-push git hook
 
-verify: lint typecheck deps knip test scenarios build ## Run every check
+verify: lint typecheck deps knip coverage scenarios build ## Run every check
 
 hooks-demo: ## Show in a temporary clone that git hooks block bad commits (reports/hooks-demo.txt)
 	bash scripts/hooks-demo.sh
@@ -78,8 +83,22 @@ db-reset: ## Delete the local database and its volume, start it again and migrat
 	$(MAKE) db-up
 	$(MAKE) db-migrate
 
-test-db: ## Run the tests that need PostgreSQL (T2-AC-3, T2-AC-4; the database must be up and migrated)
-	DB_TESTS=1 pnpm exec vitest run tests/db --no-file-parallelism $(VITEST_FLAGS)
+# Both start their own PostgreSQL in a container (ADR 0011): Docker must run, `make db-up` is not needed.
+test-int: generate ## Run the integration tests and the scenarios on a real PostgreSQL (T3-AC-4; needs Docker)
+	pnpm exec vitest run --config vitest.integration.config.js $(VITEST_FLAGS)
+
+# The sha is fixed once, so the build and the journey that reads /version agree on it.
+e2e: ## Build, start the application on a real PostgreSQL and run the journey (T3-AC-5; needs Docker)
+	export GIT_SHA="$${GIT_SHA:-$$(git rev-parse HEAD)}"; 	$(MAKE) build; 	pnpm exec vitest run --config vitest.e2e.config.js $(VITEST_FLAGS)
+
+# Extra Stryker flags; `make report` adds --force, so that its score comes from a full run.
+STRYKER_FLAGS ?=
+
+mutation: generate ## Mutate the critical logic; fails below the score of task 3 (reports/mutation/)
+	pnpm exec stryker run $(STRYKER_FLAGS)
+
+# The name that the criteria of task #2 use for these tests.
+test-db: test-int ## Same as `make test-int`
 
 # The same files as `make scenarios`, unchanged; each file starts from an emptied, migrated database.
 scenarios-db: generate ## Run the scenarios S1-S9 on PostgreSQL (T2-AC-2; the database must be up and migrated)

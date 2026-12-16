@@ -7,6 +7,7 @@ import {
     Money,
     type MoneyJson,
 } from '../../src/common/index.js';
+import '../support/fast-check-seed.js';
 
 /** The domain error code a call throws, `null` if it does not throw, `'other'` for any other error. */
 function errorCode(call: () => unknown): string | null {
@@ -140,5 +141,17 @@ describe('T1-AC-6 Money', () => {
                 ),
             ).toBe('amount_out_of_range');
         });
+    });
+});
+
+describe('T3-AC-6 Money signs', () => {
+    it.each([
+        [-1n, false, false],
+        [0n, true, false],
+        [1n, false, true],
+    ])('says whether %s is zero or positive', (amount, zero, positive) => {
+        const money = Money.of(amount, 'UAH');
+
+        expect([money.isZero(), money.isPositive()]).toEqual([zero, positive]);
     });
 });

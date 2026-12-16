@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import {
     type IdempotencyRecord,
@@ -25,6 +26,19 @@ describe('request hash', () => {
         expect(requestHash('POST /x', { a: 1, b: { c: 2, d: [3, { e: 4, f: 5 }] } })).toBe(
             requestHash('POST /x', { b: { d: [3, { f: 5, e: 4 }], c: 2 }, a: 1, note: undefined }),
         );
+    });
+
+    // Hashes are stored with their keys, so a release must not change how a body is encoded.
+    it('hashes the scope and the body as JSON with sorted keys', () => {
+        const body = { c: [1, 2], a: { e: 'x', d: null }, b: true };
+        const text = 'POST /x\n{"a":{"d":null,"e":"x"},"b":true,"c":[1,2]}';
+
+        expect(requestHash('POST /x', body)).toBe(createHash('sha256').update(text).digest('hex'));
+    });
+
+    it('reads a missing element of a list as null, as JSON does', () => {
+        expect(requestHash('POST /x', [undefined])).toBe(requestHash('POST /x', [null]));
+        expect(requestHash('POST /x', [undefined])).not.toBe(requestHash('POST /x', []));
     });
 
     it('differs for another body, another scope, and array order', () => {
@@ -71,7 +85,10 @@ describe('replayOrRun', () => {
                 ran = true;
                 return Promise.resolve('second');
             }),
-        ).rejects.toThrow(UnprocessableError);
+        ).rejects.toSatisfy(
+            (error: unknown) =>
+                error instanceof UnprocessableError && error.code === 'idempotency_key_reused',
+        );
         expect(ran).toBe(false);
     });
 

@@ -10,6 +10,7 @@ export default defineConfig(
         'dist/',
         'coverage/',
         'reports/',
+        '.stryker-tmp/',
         'src/storage/generated/',
         'src/health/build-info.generated.ts',
     ]),
@@ -17,7 +18,7 @@ export default defineConfig(
     {
         // Scripts and tool configs run directly by Node, so Node's globals (process, console) are
         // defined.
-        files: ['scripts/**/*.mjs', 'prisma.config.mjs', 'vitest.config.js'],
+        files: ['scripts/**/*.mjs', 'prisma.config.mjs', 'stryker.config.mjs', 'vitest*.config.js'],
         languageOptions: { globals: globals.node },
     },
     {
