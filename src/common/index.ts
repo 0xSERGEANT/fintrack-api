@@ -45,4 +45,4 @@ export {
 export { applySecurity } from './http/security.js';
 export { THROTTLER_GUARD, throttlingModule } from './http/throttling.js';
 export { ZOD_VALIDATION_PIPE } from './http/validation.js';
-export { loggingModule, REDACTED_PATHS } from './logging/logging.js';
+export { BUSINESS_PROCESS_ID, loggingModule, REDACTED_PATHS } from './logging/logging.js';
