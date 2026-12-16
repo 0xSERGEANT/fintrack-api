@@ -10,6 +10,10 @@
 !prisma
 !src
 !scripts/write-build-info.mjs
+!packages
+packages/*/dist
+packages/*/node_modules
+packages/*/tests
 !scripts/start.sh
 !scripts/db-indexes.mjs
 # Generated in the image from these sources, never taken from the machine that builds.

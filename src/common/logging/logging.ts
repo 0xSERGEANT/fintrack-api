@@ -22,7 +22,7 @@ export const REDACTED_PATHS = [
 /**
  * Structured JSON logs through pino; readable single-line logs in development. nestjs-pino keeps a
  * logger per request in an AsyncLocalStorage, and every Nest `Logger` writes through it, so each
- * line of a request, the database's included, carries its ID without passing it on (ADR 0015).
+ * line of a request, the database's included, carries its ID without passing it on (ADR 0017).
  */
 export function loggingModule(config: AppConfig): DynamicModule {
     return LoggerModule.forRoot({

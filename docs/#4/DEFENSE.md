@@ -33,7 +33,7 @@ traffic, Neon offers PostgreSQL 17, both free. The price: the service sleeps aft
 minutes, and the proof of a release needs an API key of Render.
 
 Migrations run at the start of the container, not on the runner, so CI has no access to the database
-([ADR 0016](../../adr/0016-migrations-at-container-start.md), T4-CD-4). Render gives the new version no
+([ADR 0018](../../adr/0018-migrations-at-container-start.md), T4-CD-4). Render gives the new version no
 traffic before it listens, which is after the migrations; indexes are built apart, in the background.
 
 ## Verification

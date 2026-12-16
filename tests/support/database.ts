@@ -17,6 +17,7 @@ export function databaseUrl(): string {
 
 /** Every table of the schema, children first; one place to keep in step with the migrations. */
 const TABLES = [
+    'account_balances',
     'idempotency_keys',
     'budgets',
     'transfers',

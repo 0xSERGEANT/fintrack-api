@@ -18,6 +18,7 @@ import prettier from 'prettier';
 import { mutationReport } from './mutation-report.mjs';
 import { compareWithCommitted } from './report-comparison.mjs';
 import { deliveryReport, EVIDENCE_TARGETS } from './delivery-report.mjs';
+import { performanceReport } from './performance-report.mjs';
 
 const task = process.argv[2] ?? '';
 if (!/^[1-9]\d*$/.test(task)) {
@@ -136,6 +137,14 @@ if (needsDatabase) {
     });
 }
 
+// Measured runs are recorded, not repeated (see performance-report.mjs).
+const measured = spec.includes('`make load`')
+    ? performanceReport({ root: ROOT, docs: DOCS })
+    : null;
+for (const [target, result] of measured?.results ?? []) {
+    results.set(target, result);
+}
+
 // The targets the criteria name, once each. `make report` is this run (see checkCriterion).
 for (const target of criteria.flatMap(targetsNamed)) {
     if (target !== 'report' && !EVIDENCE_TARGETS.includes(target) && !results.has(target)) {
@@ -218,7 +227,14 @@ function sameAsCommitted() {
         cwd: ROOT,
         encoding: 'utf8',
     });
-    const inputs = ['src', 'tests', 'prisma', 'pnpm-lock.yaml', 'scripts/critical-files.mjs'];
+    const inputs = [
+        'src',
+        'packages',
+        'tests',
+        'prisma',
+        'pnpm-lock.yaml',
+        'scripts/critical-files.mjs',
+    ];
     const configs = ['vitest.config.js', 'vitest.mutation.config.js', 'stryker.config.mjs'];
     return compareWithCommitted({
         committed: committed.status === 0 ? committed.stdout : null,
@@ -380,6 +396,7 @@ const markdown = [
         : []),
     ...(quality?.lines ?? []),
     ...(delivery?.lines ?? []),
+    ...(measured?.lines ?? []),
     ...(sqlCounts.length > 0 && needsDatabase
         ? [
               '## SQL statements per request',

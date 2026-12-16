@@ -3,7 +3,7 @@ status: accepted
 date: 2026-12-16
 ---
 
-# 0016 Migrations at container start
+# 0018 Migrations at container start
 
 ## Context and Problem Statement
 

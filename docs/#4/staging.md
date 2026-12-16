@@ -59,7 +59,7 @@ sha.
 
 The container applies the migrations before it listens and builds the indexes of
 [indexes.sql](../../prisma/indexes.sql) in the background
-([ADR 0016](../../adr/0016-migrations-at-container-start.md)); its log on Render shows both. A migration
+([ADR 0018](../../adr/0018-migrations-at-container-start.md)); its log on Render shows both. A migration
 that fails ends the container, and the previous version keeps the traffic.
 
 ## Rollback

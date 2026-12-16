@@ -1,0 +1,24 @@
+Крок 5. Винесення модуля в бібліотеку за ADR 0015 і звіт.
+
+- Пакет (T5-AC-5): pnpm workspace, packages/<name> - package.json (type module, exports з types), tsconfig зі
+  збіркою .d.ts, власні Vitest-тести; застосунок залежить від нього через workspace:*. Публічний
+  контракт - один index.ts: порти, типи результатів і фабрика; без внутрішніх типів і типів Prisma.
+- Перенесення: domain/, сервіс і порти модуля - у пакет; реалізації портів (адаптери Prisma і
+  memory) і підключення до Nest лишаються в застосунку й передаються в бібліотеку через DI зі spec.
+  Усередині бібліотеки - жодного `new` реалізації і жодного імпорту з src/.
+- Межі (T5-AC-6): правила dependency-cruiser L1 (бібліотека не імпортує src/, Prisma, драйвер БД,
+  модулі застосунку) і L2 (застосунок імпортує бібліотеку лише через її entry), по порушенню на
+  кожне в `make deps-demo`. knip - workspace-конфіг без глобів. Тест структури (T1-AC-4) і конфіг
+  Stryker (#3) - з урахуванням того, що модуль тепер у packages/, як сказано в docs/#5/spec.md.
+- Поведінка (T5-AC-7): unit-тести бібліотеки з фейковими залежностями; `make scenarios`,
+  `make test-int`, `make e2e`, `make mutation` зелені; `make load LABEL=library` - без регресії
+  проти "after" більше за розкид.
+- Звіт: `make report T=5` генерує docs/#5/report.md, не змінюючи звітів інших лаб: verify;
+  таблиці baseline, after і library (p50/p95/p99, RPS, помилки, розкид) із /version кожного прогону;
+  CPU проти очікування й RAM з профілю; EXPLAIN до й після; межі бібліотеки; рядок на кожен T5-AC.
+  Перевір з чистого клону: `make setup && make report T=5`, після цього `git status` порожній
+  (крім оновленого docs/#5/report.md). README.md: у таблиці Tasks посилання docs/%235/report.md.
+
+Коміти: workspace і пакет; перенесення модуля; підключення через DI; межі; генератор звіту;
+`docs(report): add task 5 report`.
+Готово, коли `make verify`, `make test-int`, `make e2e`, `make deps-demo` і `make report T=5` проходять.

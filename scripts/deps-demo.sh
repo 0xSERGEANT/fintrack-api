@@ -37,7 +37,7 @@ indent() {
 }
 
 check() {
-    pnpm exec depcruise src --config .dependency-cruiser.cjs --output-type err 2>&1
+    pnpm exec depcruise src packages/accounts/src --config .dependency-cruiser.cjs --output-type err 2>&1
 }
 
 # add <path> <content>: writes a file that the next scenario relies on.
@@ -93,13 +93,13 @@ else
 fi
 
 add src/modules/transactions/zz-deps-demo.ts \
-    "import { AccountsService } from '../accounts/accounts.service.js';
-export const demo = AccountsService;"
+    "import { AccountsModule } from '../accounts/accounts.module.js';
+export const demo = AccountsModule;"
 scenario B1-import-through-index 'B1: transactions imports an accounts file other than index.ts'
 
 add src/zz-deps-demo.ts \
-    "import { AccountsService } from './modules/accounts/accounts.service.js';
-export const demo = AccountsService;"
+    "import { AccountsModule } from './modules/accounts/accounts.module.js';
+export const demo = AccountsModule;"
 scenario B1-root-imports-through-index 'B1: the application root imports an accounts file other than index.ts'
 
 add src/zz-deps-demo/helper.ts "export const helper = 1;"
@@ -108,18 +108,18 @@ add src/modules/accounts/zz-deps-demo.ts \
 export const demo = helper;"
 scenario B1-import-through-index 'B1: accounts imports a file of a new src/ folder other than index.ts'
 
-add src/modules/accounts/domain/zz-deps-demo.ts \
+add src/modules/budgets/domain/zz-deps-demo.ts \
     "import { Injectable } from '@nestjs/common';
 export const demo = Injectable;"
-scenario B2-domain-without-nestjs 'B2: accounts domain/ imports NestJS'
+scenario B2-domain-without-nestjs 'B2: budgets domain/ imports NestJS'
 
-add src/modules/accounts/zz-deps-demo-helper.ts \
+add src/modules/budgets/zz-deps-demo-helper.ts \
     "import { Injectable } from '@nestjs/common';
 export const helper = Injectable;"
-add src/modules/accounts/domain/zz-deps-demo.ts \
+add src/modules/budgets/domain/zz-deps-demo.ts \
     "import { helper } from '../zz-deps-demo-helper.js';
 export const demo = helper;"
-scenario B2-domain-without-nestjs 'B2: accounts domain/ reaches NestJS through a non-domain file'
+scenario B2-domain-without-nestjs 'B2: budgets domain/ reaches NestJS through a non-domain file'
 
 add src/modules/budgets/zz-deps-demo.ts \
     "import { CategoriesModule } from '../categories/index.js';
@@ -166,6 +166,16 @@ scenario B9-adapters-import-no-other-module 'B9: a transactions adapter imports 
 add src/storage/zz-deps-demo.ts     "import { AccountsModule } from '../modules/accounts/index.js';
 export const demo = AccountsModule;"
 scenario B9-storage-imports-no-domain-module 'B9: storage imports the accounts module'
+
+add packages/accounts/src/zz-deps-demo.ts \
+    "import { PrismaService } from '../../../src/storage/index.js';
+export const demo = PrismaService;"
+scenario L1-library-imports-only-itself 'L1: the accounts library imports the storage of the application'
+
+add src/zz-deps-demo.ts \
+    "import { Money } from '../packages/accounts/src/kernel/money.js';
+export const demo = Money;"
+scenario L2-library-only-through-its-entry 'L2: the application imports a file of the library past its entry'
 
 log ""
 log "result: $((total - failures))/$total scenarios behaved as expected"

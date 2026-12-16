@@ -35,4 +35,4 @@ Fixes: one commit for the whole step, `git log --grep="close the task 2 audit fi
 
 Found after the merge: T2-LOG-1, `src/storage/` logged no database operation, so the ID of a request
 led to its last line only, although the task asks for every operation and its result. Spec: T2-AC-9;
-[ADR 0015](../../adr/0015-request-context-and-dependencies.md). Fixed in `feat(logging): log every database operation under the request ID`.
+[ADR 0017](../../adr/0017-request-context-and-dependencies.md). Fixed in `feat(logging): log every database operation under the request ID`.

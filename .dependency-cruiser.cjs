@@ -136,6 +136,28 @@ module.exports = {
             from: { path: '^src/storage/' },
             to: { path: '^src/modules/' },
         },
+        {
+            // ADR 0015, T5-AC-6: the library gets everything from outside; it imports itself and
+            // Node.js, so neither src/, Prisma, a database driver, NestJS nor an app module.
+            name: 'L1-library-imports-only-itself',
+            severity: 'error',
+            comment:
+                'docs/#5/spec.md T5-AC-6: packages/accounts imports only its own files and Node.js',
+            from: { path: '^packages/accounts/src/' },
+            to: { pathNot: '^packages/accounts/src/', dependencyTypesNot: ['core'] },
+        },
+        {
+            // ADR 0015, T5-AC-6: the application knows only the public contract of the library.
+            name: 'L2-library-only-through-its-entry',
+            severity: 'error',
+            comment:
+                'docs/#5/spec.md T5-AC-6: src/ imports packages/accounts only through its entry',
+            from: { path: '^src/' },
+            to: {
+                path: '^packages/',
+                pathNot: '^packages/accounts/(src|dist)/index\\.(d\\.ts|ts|js)$',
+            },
+        },
         ...edgeRules,
     ],
     options: {
@@ -145,5 +167,10 @@ module.exports = {
         // Type-only imports count too: a boundary is about what a module knows, not what runs.
         tsPreCompilationDeps: true,
         tsConfig: { fileName: 'tsconfig.json' },
+        // Resolves a package by its `exports`, as Node.js does: @fintrack/accounts has no `main`.
+        enhancedResolveOptions: {
+            exportsFields: ['exports'],
+            conditionNames: ['types', 'import', 'default'],
+        },
     },
 };

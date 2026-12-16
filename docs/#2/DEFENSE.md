@@ -47,7 +47,7 @@ Confirmed by T2-AC-3 and T2-AC-4 in `make test-db`, T2-AC-2 in `make scenarios-d
 
 ## Dependencies and the ID of a request
 
-[ADR 0015](../../adr/0015-request-context-and-dependencies.md): Nest injects the resources, the user is
+[ADR 0017](../../adr/0017-request-context-and-dependencies.md): Nest injects the resources, the user is
 the argument `userId`, and the `businessProcessId` lives in an AsyncLocalStorage, so no function
 passes it on. Added after the task was merged (T2-LOG-1): until then only the last line of a request
 was logged, and no database operation. [database-log.ts](../../src/storage/database-log.ts) logs each of

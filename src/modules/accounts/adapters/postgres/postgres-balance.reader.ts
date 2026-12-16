@@ -1,24 +1,15 @@
 import { Injectable } from '@nestjs/common';
 import { Money, type Page, type PageRequest, toPage } from '../../../../common/index.js';
 import { Prisma, PrismaService } from '../../../../storage/index.js';
-import type { Account, AccountWithBalance } from '../../domain/account.js';
-import type { BalanceReader } from '../../ports/balance.reader.js';
+import type { Account, AccountWithBalance } from '@fintrack/accounts';
+import type { BalanceReader } from '@fintrack/accounts';
 
 /**
- * The balance of the account `id` (ADR 0005): income and incoming transfers add, expenses and
- * outgoing transfers subtract, a transaction's kind being its category's. `SUM` of a bigint is a
- * numeric, so the result is cast back to bigint and never passes through a JavaScript number.
+ * The balance of the account `id`, as the database keeps it in the transaction of every movement
+ * (ADR 0016); an account without movements has no row yet.
  */
 function balanceSql(id: Prisma.Sql): Prisma.Sql {
-    return Prisma.sql`(
-        COALESCE((
-            SELECT SUM(CASE c.kind WHEN 'income' THEN t.amount_minor ELSE -t.amount_minor END)
-            FROM transactions t JOIN categories c ON c.id = t.category_id
-            WHERE t.account_id = ${id}
-        ), 0)
-        + COALESCE((SELECT SUM(x.amount_minor) FROM transfers x WHERE x.to_account_id = ${id}), 0)
-        - COALESCE((SELECT SUM(x.amount_minor) FROM transfers x WHERE x.from_account_id = ${id}), 0)
-    )::bigint`;
+    return Prisma.sql`COALESCE((SELECT b.balance_minor FROM account_balances b WHERE b.account_id = ${id}), 0)`;
 }
 
 interface AccountRow {

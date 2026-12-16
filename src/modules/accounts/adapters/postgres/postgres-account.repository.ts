@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../../../storage/index.js';
-import type { Account } from '../../domain/account.js';
-import type { AccountRepository } from '../../ports/account.repository.js';
+import type { Account } from '@fintrack/accounts';
+import type { AccountRepository } from '@fintrack/accounts';
 
 @Injectable()
 export class PostgresAccountRepository implements AccountRepository {

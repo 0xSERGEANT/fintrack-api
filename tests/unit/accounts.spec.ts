@@ -7,7 +7,7 @@ import {
     Money,
     NotFoundError,
 } from '../../src/common/domain/index.js';
-import { openAccount, toAccountView } from '../../src/modules/accounts/domain/account.js';
+import { openAccount, toAccountView } from '@fintrack/accounts';
 import {
     accountsOver,
     anAccount,

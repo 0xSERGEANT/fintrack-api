@@ -3,7 +3,7 @@ import { storageErrorCode } from './postgres-errors.js';
 
 /**
  * Nest's logger, so every line goes through nestjs-pino, which adds the `businessProcessId` of the
- * request that caused the operation (ADR 0015).
+ * request that caused the operation (ADR 0017).
  */
 const logger = new Logger('Database');
 

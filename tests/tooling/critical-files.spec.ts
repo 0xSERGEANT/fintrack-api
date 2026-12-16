@@ -18,7 +18,8 @@ describe('T3-AC-1 the list of critical files', () => {
     });
 
     it.each(MODULES)('names every domain file and the service of %s', (name) => {
-        const dir = `src/modules/${name}`;
+        // The domain and service of accounts are in its library (ADR 0015).
+        const dir = name === 'accounts' ? 'packages/accounts/src' : `src/modules/${name}`;
         const domain = readdirSync(path.join(ROOT, dir, 'domain')).map(
             (file) => `${dir}/domain/${file}`,
         );

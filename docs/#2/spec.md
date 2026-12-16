@@ -159,5 +159,5 @@ CI, coverage, caching.
 - **T2-AC-8** B7-B9 have 0 violations; each fires on a deliberate violation.
   Verified by: make targets `make deps` and `make deps-demo`
 - **T2-AC-9** Every log line of a request, database operations and results included, has one ID
-  ([ADR 0015](../../adr/0015-request-context-and-dependencies.md)).
+  ([ADR 0017](../../adr/0017-request-context-and-dependencies.md)).
   Verified by: test `T2-AC-9` (`make e2e`)

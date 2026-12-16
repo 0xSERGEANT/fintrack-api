@@ -1,12 +1,13 @@
 # syntax=docker/dockerfile:1
 # The image of staging (ADR 0014). `make image` builds it and checks it (T4-AC-6). Its start applies
-# the migrations (scripts/start.sh, ADR 0016), so it holds the Prisma CLI.
+# the migrations (scripts/start.sh, ADR 0018), so it holds the Prisma CLI.
 
 FROM node:24.24.0-alpine AS base
 ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 WORKDIR /app
 RUN corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY packages/accounts/package.json packages/accounts/
 
 FROM base AS build
 # Install scripts are not needed: argon2 ships its binaries, and Prisma is only asked to generate.
@@ -14,7 +15,7 @@ RUN pnpm install --frozen-lockfile --ignore-scripts
 # .dockerignore is an allow list, so this is only what the build reads.
 COPY . .
 ARG GIT_SHA
-RUN pnpm exec prisma generate && node scripts/write-build-info.mjs && pnpm exec nest build
+RUN pnpm exec prisma generate && node scripts/write-build-info.mjs && pnpm exec tsc -p packages/accounts/tsconfig.build.json && pnpm exec nest build
 
 FROM base AS dependencies
 # Without --no-optional, pnpm also installs `prisma` and `typescript`, the optional peers of
@@ -30,6 +31,9 @@ ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=dependencies /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
+# node_modules/@fintrack/accounts links to this folder.
+COPY packages/accounts/package.json ./packages/accounts/
+COPY --from=build /app/packages/accounts/dist ./packages/accounts/dist
 COPY package.json prisma.config.mjs ./
 COPY prisma ./prisma
 COPY scripts/start.sh scripts/db-indexes.mjs ./scripts/

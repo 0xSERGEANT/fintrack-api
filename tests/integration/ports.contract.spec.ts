@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { ConflictError, Money, pageRequestOf, type PageRequest } from '../../src/common/index.js';
-import type { Account } from '../../src/modules/accounts/domain/account.js';
+import type { Account } from '@fintrack/accounts';
 import type { Category, CategoryKind } from '../../src/modules/categories/domain/category.js';
 import type { Transaction } from '../../src/modules/transactions/domain/transaction.js';
 import type { Transfer } from '../../src/modules/transfers/domain/transfer.js';

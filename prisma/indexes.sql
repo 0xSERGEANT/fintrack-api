@@ -1,4 +1,4 @@
--- Indexes on tables that already hold data (ADR 0016). `scripts/db-indexes.mjs` builds them after the
+-- Indexes on tables that already hold data (ADR 0018). `scripts/db-indexes.mjs` builds them after the
 -- migrations, outside the start of the application: on a large table one can take an hour.
 -- Every statement is CREATE INDEX CONCURRENTLY IF NOT EXISTS, so writes go on and a repeat is free.
 

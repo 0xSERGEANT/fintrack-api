@@ -7,8 +7,8 @@ import { MemoryAccountRepository } from '../../src/modules/accounts/adapters/mem
 import { MemoryBalanceReader } from '../../src/modules/accounts/adapters/memory/memory-balance.reader.js';
 import { PostgresAccountRepository } from '../../src/modules/accounts/adapters/postgres/postgres-account.repository.js';
 import { PostgresBalanceReader } from '../../src/modules/accounts/adapters/postgres/postgres-balance.reader.js';
-import type { AccountRepository } from '../../src/modules/accounts/ports/account.repository.js';
-import type { BalanceReader } from '../../src/modules/accounts/ports/balance.reader.js';
+import type { AccountRepository } from '@fintrack/accounts';
+import type { BalanceReader } from '@fintrack/accounts';
 import { MemoryBudgetRepository } from '../../src/modules/budgets/adapters/memory/memory-budget.repository.js';
 import { MemoryCategoryKindReader } from '../../src/modules/budgets/adapters/memory/memory-category-kind.reader.js';
 import { MemorySpendingReader } from '../../src/modules/budgets/adapters/memory/memory-spending.reader.js';

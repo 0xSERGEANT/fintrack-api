@@ -33,7 +33,7 @@ force push, deletion, bypass or approval. The repository is public.
 
 After a green CI of a push to `main`: push the image that `image` checked, once per sha; deploy it by
 digest through the platform API; it migrates at its start
-([ADR 0016](../../adr/0016-migrations-at-container-start.md)). A release counts when the platform
+([ADR 0018](../../adr/0018-migrations-at-container-start.md)). A release counts when the platform
 reports that deploy live, `/health` is 200 and `/version` is the sha. A failure leaves or restores
 the previous version; the database is not rolled back: migrations must suit it.
 

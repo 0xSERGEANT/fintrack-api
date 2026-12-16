@@ -1,5 +1,5 @@
 #!/bin/sh
-# The start of the image, the same on every environment (ADR 0016): the migrations first, and the
+# The start of the image, the same on every environment (ADR 0018): the migrations first, and the
 # application only when they have succeeded. Until it listens, /health does not answer, so the
 # platform keeps the traffic on the previous version; a failed migration ends the container.
 set -eu

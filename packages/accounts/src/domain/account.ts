@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { Money, type MoneyJson } from '../../../common/domain/index.js';
+import { Money, type MoneyJson } from '../kernel/money.js';
 
 /** An account of the user in one currency. An archived account keeps its history. */
 export interface Account {
@@ -11,7 +11,7 @@ export interface Account {
     readonly archivedAt: Date | null;
 }
 
-/** An account with its balance, derived from its movements (ADR 0005). */
+/** An account with its balance, which follows its movements (ADR 0016). */
 export interface AccountWithBalance {
     readonly account: Account;
     readonly balance: Money;

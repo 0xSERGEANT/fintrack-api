@@ -66,6 +66,10 @@ Every check, the tool behind it and where it runs is listed in [standards/checks
 | `make db-up`         | Start PostgreSQL in Docker and wait until it is healthy                                                              |
 | `make db-down`       | Stop PostgreSQL; the data stays in the Docker volume                                                                 |
 | `make db-migrate`    | Apply the migrations of `prisma/migrations` to the database of `DATABASE_URL`                                        |
+| `make seed-load`     | Replace the data of `DATABASE_URL` with the load data set (`SEED_LOAD_RESET=yes` if not local)                       |
+| `make load`          | Run the load scenarios against `TARGET=local` (default) or `staging`; results in `reports/load/` (needs Docker)      |
+| `make profile`       | Profile the local application under MIX load; result in `reports/profile/` (needs Docker)                            |
+| `make db-analyze`    | Query plans of the load scenarios in `reports/db-analyze.txt` (needs Docker)                                         |
 | `make db-indexes`    | Build the indexes of `prisma/indexes.sql` in the database of `DATABASE_URL`, after `make db-migrate`                 |
 | `make db-reset`      | Delete the local database and its volume, start it again and migrate it                                              |
 | `make test-db`       | Same as `make test-int` (the name used by the criteria of task #2)                                                   |
@@ -136,8 +140,8 @@ Decisions are recorded as ADRs in `adr/`, made from the [ADR template](standards
 | [0012](adr/0012-scope-of-mutation-testing.md)        | Mutation testing of the critical logic, killed by unit and property tests       |
 | [0013](adr/0013-ci-and-branch-protection.md)         | GitHub Actions and a ruleset on main                                            |
 | [0014](adr/0014-staging-platform.md)                 | Staging on Render, database on Neon                                             |
-| [0015](adr/0015-request-context-and-dependencies.md) | DI for resources, AsyncLocalStorage for the request ID, the user as an argument |
-| [0016](adr/0016-migrations-at-container-start.md)    | Migrations at container start, indexes built apart                              |
+| [0017](adr/0017-request-context-and-dependencies.md) | DI for resources, AsyncLocalStorage for the request ID, the user as an argument |
+| [0018](adr/0018-migrations-at-container-start.md)    | Migrations at container start, indexes built apart                              |
 
 ## Tasks
 
@@ -147,3 +151,4 @@ Decisions are recorded as ADRs in `adr/`, made from the [ADR template](standards
 | #2 - Working application: prototype to database | [docs/#2/spec.md](docs/%232/spec.md) | [docs/#2/report.md](docs/%232/report.md) | [docs/#2/audit.md](docs/%232/audit.md) | [docs/#2/DEFENSE.md](docs/%232/DEFENSE.md) |
 | #3 - Testing                                    | [docs/#3/spec.md](docs/%233/spec.md) | [docs/#3/report.md](docs/%233/report.md) | [docs/#3/audit.md](docs/%233/audit.md) | [docs/#3/DEFENSE.md](docs/%233/DEFENSE.md) |
 | #4 - CI/CD and deployment                       | [docs/#4/spec.md](docs/%234/spec.md) | [docs/#4/report.md](docs/%234/report.md) | [docs/#4/audit.md](docs/%234/audit.md) | [docs/#4/DEFENSE.md](docs/%234/DEFENSE.md) |
+| #5 - Performance and a library                  | [docs/#5/spec.md](docs/%235/spec.md) | [docs/#5/report.md](docs/%235/report.md) | [docs/#5/audit.md](docs/%235/audit.md) | [docs/#5/DEFENSE.md](docs/%235/DEFENSE.md) |

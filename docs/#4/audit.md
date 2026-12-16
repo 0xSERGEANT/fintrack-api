@@ -31,4 +31,4 @@ check, so the ruleset should block the merge. Run locally, not as a PR on GitHub
 Found after the merge: T4-CD-4, `deploy.yml` ran the migrations on the runner, which held the
 connection string of the staging database, and the indexes of `20261207120000_movement_indexes` were
 built in the same step, with the writes locked out. Spec: T4-AC-8;
-[ADR 0016](../../adr/0016-migrations-at-container-start.md). Fixed in `fix(cd): migrate at container start & build indexes apart`.
+[ADR 0018](../../adr/0018-migrations-at-container-start.md). Fixed in `fix(cd): migrate at container start & build indexes apart`.

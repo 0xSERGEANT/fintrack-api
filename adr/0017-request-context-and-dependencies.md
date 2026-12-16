@@ -3,7 +3,7 @@ status: accepted
 date: 2026-12-16
 ---
 
-# 0015 Request context and dependencies
+# 0017 Request context and dependencies
 
 ## Context and Problem Statement
 

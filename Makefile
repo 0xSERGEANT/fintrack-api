@@ -2,7 +2,7 @@ SHELL := bash
 .SHELLFLAGS := -eu -o pipefail -c
 .DEFAULT_GOAL := help
 
-.PHONY: help setup dev lint format typecheck deps knip test coverage smoke unit scenarios build prepush verify hooks-demo deps-demo report db-up db-down db-migrate db-indexes db-reset test-int e2e mutation test-db scenarios-db verify-db failure-demo generate commits ci protect image deploy ci-demo staging-check
+.PHONY: help seed-load load profile db-analyze setup dev lint format typecheck deps knip test coverage smoke unit scenarios build prepush verify hooks-demo deps-demo report db-up db-down db-migrate db-indexes db-reset test-int e2e mutation test-db scenarios-db verify-db failure-demo generate commits ci protect image deploy ci-demo staging-check
 
 help: ## Show available targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  %-12s %s\n", $$1, $$2}'
@@ -28,7 +28,7 @@ typecheck: generate ## Type-check the sources
 	pnpm exec tsc --noEmit -p tsconfig.json
 
 deps: ## Check the module boundaries of the spec (dependency-cruiser)
-	pnpm exec depcruise src --config .dependency-cruiser.cjs --output-type err-long
+	pnpm exec depcruise src packages/accounts/src --config .dependency-cruiser.cjs --output-type err-long
 
 knip: ## Find unused files, exports and dependencies (knip)
 	pnpm exec knip --no-progress
@@ -95,6 +95,7 @@ deps-demo: ## Break each module boundary rule once and show the check fails (rep
 generate: ## Generate the Prisma client and the build info (sha of /version); neither is in git
 	pnpm exec prisma generate
 	node scripts/write-build-info.mjs
+	pnpm exec tsc -p packages/accounts/tsconfig.build.json
 
 db-up: ## Start PostgreSQL in Docker and wait until it is healthy
 	docker compose up -d --wait db
@@ -104,6 +105,18 @@ db-down: ## Stop PostgreSQL; the data stays in the Docker volume
 
 db-migrate: ## Apply the migrations of prisma/migrations to the database of DATABASE_URL
 	pnpm exec prisma migrate deploy
+
+seed-load: ## Replace the data of DATABASE_URL with the load data set (SEED_LOAD_RESET=yes if not local)
+	node scripts/seed-load.mjs
+
+load: generate ## Run the load scenarios against TARGET=local|staging (needs Docker)
+	node scripts/load.mjs
+
+profile: generate ## Profile the local application under MIX load (needs Docker)
+	node scripts/profile.mjs
+
+db-analyze: generate ## EXPLAIN ANALYZE the queries of the load scenarios (needs Docker)
+	node scripts/db-analyze.mjs
 
 db-indexes: ## Build the indexes of prisma/indexes.sql in the database of DATABASE_URL, after db-migrate
 	node scripts/db-indexes.mjs

@@ -10,9 +10,10 @@
         "node": ">=24"
     },
     "scripts": {
-        "prepare": "husky && prisma generate && node scripts/write-build-info.mjs"
+        "prepare": "husky && prisma generate && node scripts/write-build-info.mjs && tsc -p packages/accounts/tsconfig.build.json"
     },
     "dependencies": {
+        "@fintrack/accounts": "workspace:*",
         "@fastify/helmet": "13.2.0",
         "@fastify/static": "10.1.6",
         "@nestjs/common": "12.1.3",

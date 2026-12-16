@@ -1,6 +1,6 @@
 /**
  * `make db-indexes`: builds the indexes of prisma/indexes.sql in the database of DATABASE_URL, after
- * the migrations and apart from them (ADR 0016). The image runs it in the background of its start,
+ * the migrations and apart from them (ADR 0018). The image runs it in the background of its start,
  * so a build of an hour delays no release. Writes go on meanwhile (CONCURRENTLY), and an index that
  * an interrupted build left invalid is dropped and built again.
  */

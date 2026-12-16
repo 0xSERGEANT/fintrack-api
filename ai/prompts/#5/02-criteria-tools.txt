@@ -1,0 +1,38 @@
+Крок 2. Критерії й інструменти вимірювання.
+
+Спершу додай у docs/#5/spec.md підрозділ "Acceptance criteria". Це окремий коміт, і до коду.
+
+T5-AC-1 `make load` відтворює сценарії L1-L6 і MIX на наборі `make seed-load`: кожен - N повторів,
+        p50/p95/p99, RPS, помилки й розкид між повторами; кожен прогін записує /version цілі.
+T5-AC-2 `make profile` під навантаженням MIX знімає CPU-профіль і показує частку CPU проти
+        очікування, RSS і heap.
+T5-AC-3 Для запитів сценаріїв є EXPLAIN (ANALYZE, BUFFERS) до й після; Seq Scan по великій таблиці
+        лишається лише з обґрунтуванням. Доказ - `make db-analyze`.
+T5-AC-4 Боттлнек підтверджено числами: після виправлення p95 сценарію-лідера кращий за базову
+        лінію більше, ніж розкид між повторами, на тих самих даних і методиці.
+T5-AC-5 Модуль, обраний за даними, винесено в packages/<name> з типізованим публічним контрактом
+        (exports і .d.ts); залежності - лише через DI.
+T5-AC-6 Бібліотека не знає про реалізації: не імпортує src/, Prisma, драйвер БД і NestJS-модулі
+        застосунку. Доказ - `make deps` і `make deps-demo`.
+T5-AC-7 Поведінка не змінилась: сценарії #2, інтеграційні й E2E #3 зелені; бібліотека має власні
+        unit-тести з фейковими залежностями.
+
+Кожен критерій має поле "Verified by: ...".
+Коміт `docs(spec): add task 5 acceptance criteria`. `make lint` (spec check) має пройти.
+
+Потім інструменти - версії через `pnpm view` або офіційний Docker-образ; вибір інструмента - одним
+рядком у spec, без окремого ADR:
+- `make seed-load`: детермінований генератор (seed PRNG) набору даних зі spec, масова вставка
+  (COPY або createMany), а не запит на рядок; набір однаковий між прогонами.
+- `make load` (T5-AC-1; k6 або autocannon): сценарії й MIX зі spec, прогрів, тривалість, N повторів;
+  TARGET=local|staging; спершу читає /version цілі. JSON кожного прогону - у reports/load/<label>/,
+  зведена таблиця з розкидом - у консоль. Локальна ціль - у Docker з обмеженням CPU і RAM зі spec.
+- `make profile` (T5-AC-2): застосунок з `--cpu-prof` (або clinic) під навантаженням MIX; топ функцій за
+  self-time; event loop utilization і затримка (perf_hooks), RSS і heap - вибірками; час у БД - з
+  pg_stat_statements. Результат - reports/profile/.
+- `make db-analyze` (T5-AC-3): pg_stat_statements за сценаріями й EXPLAIN (ANALYZE, BUFFERS) їхніх запитів у
+  reports/db-analyze.txt.
+- standards/checks.md - нові рядки; README.md - як запустити вимірювання.
+
+Коміти: seed-load; load; profile; db-analyze.
+Готово, коли всі чотири цілі проходять локально, а `make load TARGET=staging` - на стейджі.

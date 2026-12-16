@@ -3,7 +3,7 @@ import { InvalidInputError, Money, type MoneyJson } from '../../../common/domain
 
 /**
  * Money moved between two different own accounts in one currency. One transfer changes both
- * balances, because balances are derived from movements (ADR 0005).
+ * balances, because balances follow the movements (ADR 0016).
  */
 export interface Transfer {
     readonly id: string;

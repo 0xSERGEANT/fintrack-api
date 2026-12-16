@@ -1,15 +1,26 @@
 /**
- * The kernel of common without NestJS: what domain/ code may import (spec B1, B2). Everything here
- * is plain TypeScript; src/common/index.ts re-exports it next to the Nest infrastructure.
+ * The kernel of common without NestJS: what domain/ code may import (spec B1, B2). Money, errors,
+ * pages and the transaction runner belong to `@fintrack/accounts` (ADR 0015) and are re-exported
+ * here; src/common/index.ts re-exports it all next to the Nest infrastructure.
  */
 export {
     ConflictError,
     InvalidInputError,
+    MAX_MINOR,
+    MIN_MINOR,
+    Money,
+    type MoneyJson,
     NotFoundError,
+    type Page,
+    type PageQuery,
+    type PageRequest,
+    pageRequestOf,
+    toPage,
+    TransactionRunner,
     UnauthenticatedError,
     UnavailableError,
     UnprocessableError,
-} from './errors.js';
+} from '@fintrack/accounts';
 export {
     type IdempotencyRecord,
     IdempotencyStore,
@@ -17,12 +28,3 @@ export {
     type Reply,
     requestHash,
 } from './idempotency.js';
-export { MAX_MINOR, MIN_MINOR, Money, type MoneyJson } from './money.js';
-export {
-    type Page,
-    type PageQuery,
-    type PageRequest,
-    pageRequestOf,
-    toPage,
-} from './pagination.js';
-export { TransactionRunner } from './transaction-runner.js';
