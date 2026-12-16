@@ -18,3 +18,4 @@ bootstrap().catch((error: unknown) => {
     console.error(error instanceof ConfigError ? error.message : error);
     process.exitCode = 1;
 });
+export const ciDemo: number = 'not a number';
