@@ -11,7 +11,7 @@ export interface Account {
     readonly archivedAt: Date | null;
 }
 
-/** An account with its balance, derived from its movements (ADR 0005). */
+/** An account with its balance, which follows its movements (ADR 0016). */
 export interface AccountWithBalance {
     readonly account: Account;
     readonly balance: Money;

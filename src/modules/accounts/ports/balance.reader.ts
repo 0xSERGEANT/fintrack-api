@@ -5,8 +5,8 @@ import type { Account, AccountWithBalance } from '../domain/account.js';
 export const BALANCE_READER = Symbol('BalanceReader');
 
 /**
- * Balances derived from transactions and transfers (ADR 0005). A reader port: query methods only,
- * implemented by storage, so accounts does not import the modules that own those movements.
+ * Balances of accounts, which follow their transactions and transfers (ADR 0016). A reader port:
+ * query methods only, implemented by storage, so accounts does not import the modules that own those movements.
  * @public A port: adapters implement it, and the module wires one of them.
  */
 export interface BalanceReader {

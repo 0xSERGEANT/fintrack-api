@@ -40,7 +40,7 @@ export class TransfersService {
 
     /**
      * S7: both accounts are checked and one transfer inserted as one unit, together with the
-     * idempotency key when there is one (ADR 0010). One insert moves both balances (ADR 0005).
+     * idempotency key when there is one (ADR 0010). One insert moves both balances (ADR 0016).
      */
     create(
         userId: string,

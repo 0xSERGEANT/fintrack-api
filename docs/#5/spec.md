@@ -38,12 +38,11 @@ p95 targets, local: L1 and L2 100 ms; L3 to L5 150 ms; L6 500 ms; MIX 200 ms; no
 ## Database analysis
 
 `pg_stat_statements` and `EXPLAIN (ANALYZE, BUFFERS)` per scenario: estimated against actual rows,
-indexes used, missing and unused. An index changes only when a plan and the numbers show it.
+indexes used, missing and unused.
 
 ## The library
 
-It lives in `packages/accounts` of the pnpm workspace; T5-AC-5 to T5-AC-7 say what it may depend
-on. Its boundary and DI: [ADR 0015](../../adr/0015-accounts-library-boundary-and-di.md).
+`packages/accounts` of the pnpm workspace ([ADR 0015](../../adr/0015-accounts-library-boundary-and-di.md)).
 
 ## Bottleneck and module
 
@@ -54,7 +53,8 @@ The local baseline, 50 requests/s, `/version` `e6cdcc7`:
 - L1 p95 2500 ms against 100 ms, 53 % errors; L3 and L4 p95 11 s, over 80 % errors.
 
 The module is `accounts`: it owns the balance, and its reads (L1) and write checks (L3, L4) are 50 %
-of MIX. The fix stores one balance per account instead of summing.
+of MIX. Fix, and a new rule on the schema of [#2](../%232/spec.md): triggers keep one balance per
+account in `account_balances` ([ADR 0016](../../adr/0016-stored-account-balance.md)).
 
 ## Out of scope
 

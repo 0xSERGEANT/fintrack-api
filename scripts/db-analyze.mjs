@@ -13,7 +13,15 @@ import { seedLoad } from './seed-load.mjs';
 
 const REPORT = 'reports/db-analyze.txt';
 const LARGE = /Seq Scan on (transactions|transfers)\b/;
-const TABLES = ['accounts', 'budgets', 'categories', 'transactions', 'transfers', 'users'];
+const TABLES = [
+    'account_balances',
+    'accounts',
+    'budgets',
+    'categories',
+    'transactions',
+    'transfers',
+    'users',
+];
 const YEAR = 'from=2023-01-01T00:00:00.000Z&to=2024-01-01T00:00:00.000Z';
 const AT = '2025-06-15T12:00:00.000Z';
 

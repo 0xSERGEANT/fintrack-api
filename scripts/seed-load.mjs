@@ -50,7 +50,8 @@ export async function seedLoad({ databaseUrl, email, password }) {
     try {
         await client.query('BEGIN');
         await client.query(
-            'TRUNCATE idempotency_keys, budgets, transfers, transactions, categories, accounts',
+            // CASCADE takes the balances with the accounts, on a schema with or without them.
+            'TRUNCATE idempotency_keys, budgets, transfers, transactions, categories, accounts CASCADE',
         );
         const userId = await owner(client, email.trim().toLowerCase(), password);
         const owned = (rows) => rows.map((row) => ({ ...row, userId }));
