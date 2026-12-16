@@ -4,6 +4,7 @@
  */
 import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import path from 'node:path';
 import { text } from 'node:stream/consumers';
 import { setTimeout as sleep } from 'node:timers/promises';
 
@@ -83,16 +84,26 @@ export function stopLocal() {
     compose(['down', '--volumes']);
 }
 
-/** One run of scripts/load.k6.js in the container of k6; resolves to the numbers it measured. */
-export async function k6(at, environment) {
+/**
+ * One run of scripts/load.k6.js in the container of k6; resolves to the numbers it measured. With
+ * `raw`, a folder, also to `durations`: the time of every request of the measured phase.
+ */
+export async function k6(at, environment, raw) {
     const variables = Object.entries(environment).flatMap(([key, value]) => [
         '--env',
         `${key}=${value}`,
     ]);
     const network = at.network ? ['--network', at.network] : [];
+    const samples = raw && path.resolve(raw, 'samples.csv');
+    if (raw) {
+        // k6 runs as another user than the one who owns the folder.
+        fs.chmodSync(raw, 0o777);
+    }
+    const mount = raw ? ['--volume', `${path.resolve(raw)}:/out`] : [];
+    const out = raw ? ['--out', 'csv=/out/samples.csv'] : [];
     const child = spawn('docker', [
-        ...['run', '--rm', '--interactive', ...network, K6],
-        ...['run', '--quiet', ...variables, '-'],
+        ...['run', '--rm', '--interactive', ...network, ...mount, K6],
+        ...['run', '--quiet', ...out, ...variables, '-'],
     ]);
     child.stdin.end(fs.readFileSync('scripts/load.k6.js'));
     const [output, errors, status] = await Promise.all([
@@ -103,5 +114,23 @@ export async function k6(at, environment) {
     if (status !== 0) {
         throw new Error(`k6: ${errors.trim().slice(-2000)}`);
     }
-    return JSON.parse(output.trim().split('\n').at(-1));
+    const result = JSON.parse(output.trim().split('\n').at(-1));
+    if (samples) {
+        result.durations = durations(fs.readFileSync(samples, 'utf8'));
+        fs.unlinkSync(samples);
+    }
+    return result;
+}
+
+/** The request times of the scenario `measure` in the CSV output of k6. */
+function durations(csv) {
+    const lines = csv.split('\n');
+    const header = lines[0].trim().split(',');
+    const value = header.indexOf('metric_value');
+    const scenario = header.indexOf('scenario');
+    return lines
+        .filter((line) => line.startsWith('http_req_duration,'))
+        .map((line) => line.match(/("[^"]*"|[^,]*)(,|$)/g).map((cell) => cell.replace(/,$/, '')))
+        .filter((cells) => cells[scenario] === 'measure')
+        .map((cells) => Number(cells[value]));
 }

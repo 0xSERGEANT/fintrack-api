@@ -54,24 +54,30 @@ function target(name) {
     };
 }
 
-const median = (values) => values.toSorted((a, b) => a - b)[Math.floor(values.length / 2)];
+/** The nearest-rank percentile of sorted values. */
+const percentile = (sorted, share) => sorted[Math.max(0, Math.ceil(share * sorted.length) - 1)];
 const ms = (value) => `${value.toFixed(1)} ms`;
 
+/** A line of the table: the percentiles and errors of all requests of all repeats together. */
 function row(scenario, runs, duration, withTarget) {
-    const of = (key) => runs.map((one) => one[key]);
-    const p95 = median(of('p95'));
+    const sum = (read) => runs.reduce((total, one) => total + read(one), 0);
+    const all = runs.flatMap((one) => one.durations).toSorted((a, b) => a - b);
+    const requests = sum((one) => one.requests);
+    const errors = sum((one) => one.errors * one.requests) / requests;
+    const p95 = percentile(all, 0.95);
+    const repeats = runs.map((one) => one.p95);
     const cells = [
         scenario,
-        ms(median(of('p50'))),
+        ms(percentile(all, 0.5)),
         ms(p95),
-        ms(median(of('p99'))),
-        ms(Math.max(...of('p95')) - Math.min(...of('p95'))),
-        (of('requests').reduce((a, b) => a + b, 0) / runs.length / duration).toFixed(1),
-        `${(Math.max(...of('errors')) * 100).toFixed(2)} %`,
-        String(of('dropped').reduce((a, b) => a + b, 0)),
+        ms(percentile(all, 0.99)),
+        ms(Math.max(...repeats) - Math.min(...repeats)),
+        (requests / runs.length / duration).toFixed(1),
+        `${(errors * 100).toFixed(2)} %`,
+        String(sum((one) => one.dropped)),
     ];
     if (withTarget) {
-        const met = p95 <= TARGETS[scenario] && Math.max(...of('errors')) === 0;
+        const met = p95 <= TARGETS[scenario] && errors === 0;
         cells.push(`${TARGETS[scenario]} ms ${met ? 'met' : 'MISSED'}`);
     }
     return cells;
@@ -116,16 +122,20 @@ async function main() {
             const sha = await version(at.baseUrl);
             versions.add(sha);
             await seedLoad(at);
-            const result = await k6(at, {
-                BASE_URL: at.reachedAt,
-                EMAIL: at.email,
-                PASSWORD: at.password,
-                SCENARIO: scenario,
-                RATE: rate,
-                WARMUP: warmup,
-                DURATION: duration,
-                RUN: `${Date.now()}`,
-            });
+            const { durations, ...result } = await k6(
+                at,
+                {
+                    BASE_URL: at.reachedAt,
+                    EMAIL: at.email,
+                    PASSWORD: at.password,
+                    SCENARIO: scenario,
+                    RATE: rate,
+                    WARMUP: warmup,
+                    DURATION: duration,
+                    RUN: `${Date.now()}`,
+                },
+                folder,
+            );
             const record = {
                 target: name,
                 version: sha,
@@ -145,13 +155,13 @@ async function main() {
             console.log(
                 `load: ${scenario} ${repeat}/${repeats}: p95 ${ms(result.p95)}, errors ${(result.errors * 100).toFixed(2)} %`,
             );
-            runs.push(result);
+            runs.push({ ...result, durations });
         }
         rows.push(row(scenario, runs, duration, name === 'local'));
     }
     const summary = [
         `target: ${name} ${at.baseUrl}, /version ${[...versions].join(', ')}`,
-        `${rate} requests/s, warm-up ${warmup} s, measured ${duration} s, ${repeats} repeats; medians of the repeats`,
+        `${rate} requests/s, warm-up ${warmup} s, measured ${duration} s, ${repeats} repeats; percentiles of all requests of the repeats`,
         '',
         table(rows),
         '',
