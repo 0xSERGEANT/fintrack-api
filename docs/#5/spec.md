@@ -31,25 +31,31 @@ Data set: one user, 5 accounts of one currency, 20 categories, budgets, 50 000 t
 Staging stays under its limit of 100 requests a minute. A run warms up for 30 s, measures 60 s at a
 constant arrival rate, is repeated 3 times and records `/version` of the target.
 
-Metrics: p50, p95, p99, rate, errors, spread of p95 between repeats; CPU against waiting (CPU, event
-loop delay and utilisation, database time); RSS and heap.
+Metrics: those of T5-AC-1 and T5-AC-2.
 
 p95 targets, local: L1 and L2 100 ms; L3 to L5 150 ms; L6 500 ms; MIX 200 ms; no errors.
 
 ## Database analysis
 
-Per scenario: `pg_stat_statements` for the statements with the most total time, and
-`EXPLAIN (ANALYZE, BUFFERS)` of them: estimated against actual rows, indexes used, missing and
-unused. An index changes only when a plan and the numbers show it.
+`pg_stat_statements` and `EXPLAIN (ANALYZE, BUFFERS)` per scenario: estimated against actual rows,
+indexes used, missing and unused. An index changes only when a plan and the numbers show it.
 
 ## The library
 
-The baseline chooses the module: share of MIX time, p95 against target, CPU in the profile.
-
-It lives in `packages/<name>` of the pnpm workspace, knows nothing of Prisma, NestJS implementations
-or `src/`, gets its dependencies from outside and has a typed public contract.
+It lives in `packages/<name>` of the pnpm workspace; T5-AC-5 to T5-AC-7 say what it may depend on.
 
 Decision: the boundary of the module and the design of its DI.
+
+## Bottleneck and module
+
+The local baseline, 50 requests/s, `/version` `e6cdcc7`:
+
+- every balance is a `SUM` over all movements of the account (`balanceSql`), 91 % of database time
+  in MIX;
+- L1 p95 2500 ms against 100 ms, 53 % errors; L3 and L4 p95 11 s, over 80 % errors.
+
+The module is `accounts`: it owns the balance, and its reads (L1) and write checks (L3, L4) are 50 %
+of MIX. The fix stores one balance per account instead of summing.
 
 ## Out of scope
 
