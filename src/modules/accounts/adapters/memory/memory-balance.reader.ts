@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { Money, type Page, type PageRequest } from '../../../../common/index.js';
 import { MemoryDatabase, pageById } from '../../../../storage/index.js';
-import type { Account, AccountWithBalance } from '../../domain/account.js';
-import type { BalanceReader } from '../../ports/balance.reader.js';
+import type { Account, AccountWithBalance } from '@fintrack/accounts';
+import type { BalanceReader } from '@fintrack/accounts';
 
 /**
  * Reads the movements from the shared in-memory database: income and incoming transfers add,

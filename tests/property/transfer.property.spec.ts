@@ -2,7 +2,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { MemoryAccountRepository } from '../../src/modules/accounts/adapters/memory/memory-account.repository.js';
 import { MemoryBalanceReader } from '../../src/modules/accounts/adapters/memory/memory-balance.reader.js';
-import { AccountsService } from '../../src/modules/accounts/accounts.service.js';
+import { AccountsService } from '@fintrack/accounts';
 import { MemoryTransferRepository } from '../../src/modules/transfers/adapters/memory/memory-transfer.repository.js';
 import { TransfersService } from '../../src/modules/transfers/transfers.service.js';
 import { MemoryDatabase } from '../../src/storage/index.js';

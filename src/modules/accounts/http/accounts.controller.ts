@@ -1,8 +1,8 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { CurrentUserId, type Page } from '../../../common/index.js';
-import { AccountsService } from '../accounts.service.js';
-import type { AccountView } from '../domain/account.js';
+import { AccountsService } from '@fintrack/accounts';
+import type { AccountView } from '@fintrack/accounts';
 import { AccountIdParamsDto, CreateAccountDto, ListAccountsQueryDto } from './accounts.dto.js';
 
 @ApiTags('accounts')

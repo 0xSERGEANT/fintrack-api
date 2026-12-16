@@ -1,28 +1,19 @@
-import { Inject, Injectable } from '@nestjs/common';
-import {
-    ConflictError,
-    MAX_MINOR,
-    MIN_MINOR,
-    Money,
-    NotFoundError,
-    type Page,
-    type PageQuery,
-    pageRequestOf,
-    TransactionRunner,
-} from '../../common/index.js';
 import { type Account, type AccountView, openAccount, toAccountView } from './domain/account.js';
-import { ACCOUNT_REPOSITORY, type AccountRepository } from './ports/account.repository.js';
-import { BALANCE_READER, type BalanceReader } from './ports/balance.reader.js';
+import { ConflictError, NotFoundError } from './kernel/errors.js';
+import { MAX_MINOR, MIN_MINOR, Money } from './kernel/money.js';
+import { type PageQuery, type Page, pageRequestOf } from './kernel/pagination.js';
+import type { TransactionRunner } from './kernel/transaction-runner.js';
+import type { AccountRepository } from './ports/account.repository.js';
+import type { BalanceReader } from './ports/balance.reader.js';
 
 /**
  * Use cases of the accounts module (S3, S4). transactions and transfers depend on it to check
  * that an account exists and is active.
  */
-@Injectable()
 export class AccountsService {
     constructor(
-        @Inject(ACCOUNT_REPOSITORY) private readonly accounts: AccountRepository,
-        @Inject(BALANCE_READER) private readonly balances: BalanceReader,
+        private readonly accounts: AccountRepository,
+        private readonly balances: BalanceReader,
         private readonly runner: TransactionRunner,
     ) {}
 
@@ -96,4 +87,15 @@ export class AccountsService {
         }
         return account;
     }
+}
+
+/** What the library needs from outside; it creates none of them (ADR 0015). */
+export interface AccountsDependencies {
+    readonly accounts: AccountRepository;
+    readonly balances: BalanceReader;
+    readonly runner: TransactionRunner;
+}
+
+export function createAccountsService(dependencies: AccountsDependencies): AccountsService {
+    return new AccountsService(dependencies.accounts, dependencies.balances, dependencies.runner);
 }

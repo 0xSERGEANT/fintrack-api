@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
@@ -22,7 +22,9 @@ interface Method {
 /** Every method of every exported interface in src/modules/<name>/ports/*.reader.ts. */
 function readerMethods(): Method[] {
     return readdirSync(MODULES_DIR).flatMap((module) => {
-        const ports = path.join(MODULES_DIR, module, 'ports');
+        const own = path.join(MODULES_DIR, module, 'ports');
+        // The ports of a module that is a library are in the library (ADR 0015).
+        const ports = existsSync(own) ? own : path.join(ROOT, 'packages', module, 'src/ports');
         return readdirSync(ports)
             .filter((file) => file.endsWith('.reader.ts'))
             .flatMap((file) => {
@@ -50,6 +52,9 @@ const methods = readerMethods();
 
 describe('T1-AC-7 reader ports declare query methods only', () => {
     it('finds the reader ports of the spec', () => {
+        expect(methods.map((method) => method.port)).toContainEqual(
+            expect.stringContaining('accounts/balance.reader.ts'),
+        );
         expect(new Set(methods.map((method) => method.port.split(':')[0])).size).toBeGreaterThan(0);
     });
 

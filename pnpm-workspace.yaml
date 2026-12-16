@@ -1,3 +1,7 @@
+# The library of task 5 (ADR 0015).
+packages:
+  - packages/accounts
+
 # Dependency install scripts are blocked unless listed here.
 allowBuilds:
   # Usage telemetry pulled in by swagger-ui-dist; it is not needed to serve the docs.

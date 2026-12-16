@@ -1,0 +1,14 @@
+{
+    "name": "@fintrack/accounts",
+    "version": "0.0.0",
+    "private": true,
+    "type": "module",
+    "description": "Accounts and their balances, with every dependency passed in (ADR 0015)",
+    "license": "MIT",
+    "exports": {
+        ".": {
+            "types": "./dist/index.d.ts",
+            "default": "./dist/index.js"
+        }
+    }
+}

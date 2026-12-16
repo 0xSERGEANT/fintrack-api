@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { Money, type Page, type PageRequest, toPage } from '../../../../common/index.js';
 import { Prisma, PrismaService } from '../../../../storage/index.js';
-import type { Account, AccountWithBalance } from '../../domain/account.js';
-import type { BalanceReader } from '../../ports/balance.reader.js';
+import type { Account, AccountWithBalance } from '@fintrack/accounts';
+import type { BalanceReader } from '@fintrack/accounts';
 
 /**
  * The balance of the account `id`, as the database keeps it in the transaction of every movement

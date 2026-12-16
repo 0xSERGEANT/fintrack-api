@@ -28,7 +28,7 @@ Data set: one user, 5 accounts of one currency, 20 categories, budgets, 50 000 t
 | local       | the image of #4 limited to 1 CPU and 512 MB, PostgreSQL 17 in Docker, high limit | 50 requests/s |
 | staging     | [Render and Neon](../../adr/0014-staging-platform.md) as deployed, the same data | 1 request/s   |
 
-Staging stays under its limit of 100 requests a minute. A run warms up for 30 s, measures 60 s at a
+A run warms up for 30 s, measures 60 s at a
 constant arrival rate, is repeated 3 times and records `/version` of the target.
 
 Metrics: those of T5-AC-1 and T5-AC-2.
@@ -42,7 +42,8 @@ indexes used, missing and unused.
 
 ## The library
 
-`packages/accounts` of the pnpm workspace ([ADR 0015](../../adr/0015-accounts-library-boundary-and-di.md)).
+`packages/accounts` of the pnpm workspace ([ADR 0015](../../adr/0015-accounts-library-boundary-and-di.md)). It holds the domain,
+service and ports of `accounts`; the structure test of #1 and the critical files of #3 follow them.
 
 ## Bottleneck and module
 

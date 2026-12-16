@@ -8,6 +8,7 @@ export default defineConfig(
     globalIgnores([
         'ai/',
         'dist/',
+        'packages/accounts/dist/',
         'coverage/',
         'reports/',
         '.stryker-tmp/',

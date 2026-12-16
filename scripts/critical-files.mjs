@@ -5,7 +5,7 @@
  */
 export const CRITICAL_FILES = [
     // Money
-    'src/common/domain/money.ts',
+    'packages/accounts/src/kernel/money.ts',
     // Balance and statement
     'src/modules/transactions/domain/transaction.ts',
     'src/modules/transactions/transactions.service.ts',
@@ -15,8 +15,8 @@ export const CRITICAL_FILES = [
     'src/modules/budgets/domain/budget.ts',
     'src/modules/budgets/budgets.service.ts',
     // Archiving
-    'src/modules/accounts/domain/account.ts',
-    'src/modules/accounts/accounts.service.ts',
+    'packages/accounts/src/domain/account.ts',
+    'packages/accounts/src/accounts.service.ts',
     // Transfer
     'src/modules/transfers/domain/transfer.ts',
     'src/modules/transfers/transfers.service.ts',

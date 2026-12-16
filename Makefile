@@ -28,7 +28,7 @@ typecheck: generate ## Type-check the sources
 	pnpm exec tsc --noEmit -p tsconfig.json
 
 deps: ## Check the module boundaries of the spec (dependency-cruiser)
-	pnpm exec depcruise src --config .dependency-cruiser.cjs --output-type err-long
+	pnpm exec depcruise src packages/accounts/src --config .dependency-cruiser.cjs --output-type err-long
 
 knip: ## Find unused files, exports and dependencies (knip)
 	pnpm exec knip --no-progress
@@ -95,6 +95,7 @@ deps-demo: ## Break each module boundary rule once and show the check fails (rep
 generate: ## Generate the Prisma client and the build info (sha of /version); neither is in git
 	pnpm exec prisma generate
 	node scripts/write-build-info.mjs
+	pnpm exec tsc -p packages/accounts/tsconfig.build.json
 
 db-up: ## Start PostgreSQL in Docker and wait until it is healthy
 	docker compose up -d --wait db

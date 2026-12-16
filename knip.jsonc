@@ -2,31 +2,40 @@
     "$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
     // Exceptions name one file or one export, each with a reason; no globs over src/ (checks.md,
     // T1-AI-CUT-1). An export that is public on purpose carries the JSDoc tag @public instead.
-    "entry": [
-        "src/main.ts",
-        // Run as `node scripts/report.mjs` by `make report`; knip does not read the Makefile.
-        "scripts/report.mjs",
-        // Run by `make deploy`; its test starts it as a process, not as an import.
-        "scripts/deploy.mjs",
-        // Run by `make staging-check`.
-        "scripts/staging-check.mjs",
-        // Run by `make seed-load`.
-        "scripts/seed-load.mjs",
-        // Run by `make load`.
-        "scripts/load.mjs",
-        // Run by `make profile`; the probe is loaded into the application by its compose file.
-        "scripts/profile.mjs",
-        "scripts/profile-probe.mjs",
-        // Run by `make db-analyze`.
-        "scripts/db-analyze.mjs",
-        // Read by the Prisma CLI (`make db-migrate`); its import of prisma/config is the use of
-        // the prisma dependency.
-        "prisma.config.mjs",
-    ],
+    // One entry per workspace, by name (no globs, T5-AC-6).
+    "workspaces": {
+        ".": {
+            "entry": [
+                "src/main.ts",
+                // Run as `node scripts/report.mjs` by `make report`; knip does not read the Makefile.
+                "scripts/report.mjs",
+                // Run by `make deploy`; its test starts it as a process, not as an import.
+                "scripts/deploy.mjs",
+                // Run by `make staging-check`.
+                "scripts/staging-check.mjs",
+                // Run by `make seed-load`.
+                "scripts/seed-load.mjs",
+                // Run by `make load`.
+                "scripts/load.mjs",
+                // Run by `make profile`; the probe is loaded into the application by its compose file.
+                "scripts/profile.mjs",
+                "scripts/profile-probe.mjs",
+                // Run by `make db-analyze`.
+                "scripts/db-analyze.mjs",
+                // Read by the Prisma CLI (`make db-migrate`); its import of prisma/config is the use of
+                // the prisma dependency.
+                "prisma.config.mjs",
+            ],
+            "project": ["src/**/*.ts", "tests/**/*.ts", "scripts/**/*.mjs"],
+        },
+        "packages/accounts": {
+            "entry": ["src/index.ts"],
+            "project": ["src/**/*.ts", "tests/**/*.ts"],
+        },
+    },
     // The configs of `make test-int` and `make e2e` are passed to Vitest by the Makefile; they name
     // the specs and the setup files, and the setup files import Testcontainers.
     "vitest": { "config": ["vitest.config.js", "vitest.*.config.js"] },
-    "project": ["src/**/*.ts", "tests/**/*.ts", "scripts/**/*.mjs"],
     // The plugin only adds prisma/schema.prisma as an entry, a file type that knip does not read;
     // prisma.config.mjs is an entry anyway and imports prisma/config.
     "prisma": false,

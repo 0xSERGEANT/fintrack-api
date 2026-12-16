@@ -218,7 +218,14 @@ function sameAsCommitted() {
         cwd: ROOT,
         encoding: 'utf8',
     });
-    const inputs = ['src', 'tests', 'prisma', 'pnpm-lock.yaml', 'scripts/critical-files.mjs'];
+    const inputs = [
+        'src',
+        'packages',
+        'tests',
+        'prisma',
+        'pnpm-lock.yaml',
+        'scripts/critical-files.mjs',
+    ];
     const configs = ['vitest.config.js', 'vitest.mutation.config.js', 'stryker.config.mjs'];
     return compareWithCommitted({
         committed: committed.status === 0 ? committed.stdout : null,

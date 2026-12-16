@@ -5,8 +5,8 @@ import {
     type PageRequest,
     TransactionRunner,
 } from '../../src/common/domain/index.js';
-import { AccountsService } from '../../src/modules/accounts/accounts.service.js';
-import type { Account, AccountWithBalance } from '../../src/modules/accounts/domain/account.js';
+import { AccountsService } from '@fintrack/accounts';
+import type { Account, AccountWithBalance } from '@fintrack/accounts';
 
 /** A runner that knows whether a call is made inside `run`, and records each call with it. */
 export class RecordingRunner extends TransactionRunner {

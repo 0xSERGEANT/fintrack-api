@@ -10,7 +10,7 @@ import {
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { ZodValidationException } from 'nestjs-zod';
 import { ZodError } from 'zod';
-import { DomainError, type DomainErrorKind, UnavailableError } from '../domain/errors.js';
+import { DomainError, type DomainErrorKind, UnavailableError } from '@fintrack/accounts';
 
 /** RFC 9457 problem details. */
 export interface ProblemDetails {

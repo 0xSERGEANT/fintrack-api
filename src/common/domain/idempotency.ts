@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { UnprocessableError } from './errors.js';
+import { UnprocessableError } from '@fintrack/accounts';
 
 /** What is kept of a request that carried an `Idempotency-Key` (ADR 0010). */
 export interface IdempotencyRecord {
