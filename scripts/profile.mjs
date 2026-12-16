@@ -1,8 +1,8 @@
 /**
- * `make profile`: takes a CPU profile of the local application under MIX (docs/#5/spec.md) and
- * shows CPU against waiting, the functions with the most self time, RSS and heap (T5-AC-2).
+ * `make profile`: takes a CPU profile of the local application under MIX (docs/#5/spec.md), or
+ * under SCENARIO, and shows CPU against waiting, the functions with the most self time, RSS and heap (T5-AC-2).
  *
- * WARMUP and DURATION in seconds (30, 60), RATE (50). The result is in reports/profile/:
+ * SCENARIO (MIX), WARMUP and DURATION in seconds (30, 60), RATE (50). The result is in reports/profile/:
  * summary.txt, and app.cpuprofile for the DevTools of a browser.
  */
 import fs from 'node:fs';
@@ -16,6 +16,7 @@ const FOLDER = path.join('reports', 'profile');
 const FILES = ['docker-compose.profile.yml'];
 const TOP = 20;
 
+const scenario = process.env.SCENARIO ?? 'MIX';
 const warmup = Number(process.env.WARMUP ?? 30);
 const duration = Number(process.env.DURATION ?? 60);
 const rate = Number(process.env.RATE ?? 50);
@@ -87,7 +88,7 @@ async function main() {
             BASE_URL: LOCAL.internalUrl,
             EMAIL: LOCAL.email,
             PASSWORD: LOCAL.password,
-            SCENARIO: 'MIX',
+            SCENARIO: scenario,
             RATE: rate,
             WARMUP: warmup,
             DURATION: duration,
@@ -120,7 +121,7 @@ async function main() {
     };
     const { seconds, cpuSeconds, eventLoopDelayMs: delay } = process_;
     const summary = [
-        `MIX at ${rate} requests/s on the local target, /version ${sha}`,
+        `${scenario} at ${rate} requests/s on the local target, /version ${sha}`,
         `profiled ${seconds.toFixed(0)} s; k6: p95 ${measured.p95.toFixed(0)} ms, errors ${percent(measured.errors)}`,
         '',
         'CPU against waiting',
