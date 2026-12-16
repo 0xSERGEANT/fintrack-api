@@ -69,8 +69,11 @@ describe('make deploy', () => {
         expect(staging.deployed).toEqual([`ghcr.io/owner/api:${NEW}`]);
         expect(staging.serves).toBe(NEW);
     });
+});
 
-    it('T4-AC-7: fails and puts the previous version back when the smoke test fails', async () => {
+// The report finds the tests of a criterion by the start of their names.
+describe('T4-AC-7 a failed smoke test', () => {
+    it('makes the run fail and puts the previous version back', async () => {
         const staging = await fakeStaging(OLD, [NEW]);
 
         const run = await deploy(staging.url);
@@ -82,7 +85,7 @@ describe('make deploy', () => {
         expect(run.output).not.toContain('secret-key');
     });
 
-    it('T4-AC-7: fails without a rollback when staging served nothing before', async () => {
+    it('makes the run fail without a rollback when staging served nothing before', async () => {
         const staging = await fakeStaging(null, [NEW]);
 
         const run = await deploy(staging.url);

@@ -45,43 +45,45 @@ Every check, the tool behind it and where it runs is listed in [standards/checks
 
 ## Make targets
 
-| Target              | Description                                                                                                          |
-| ------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `make help`         | Show available targets (the default)                                                                                 |
-| `make setup`        | Install dependencies from the lockfile and the git hooks                                                             |
-| `make dev`          | Start the API in watch mode with `NODE_ENV=development`                                                              |
-| `make lint`         | Check formatting, ESLint, shell scripts and Markdown links                                                           |
-| `make format`       | Format all files with Prettier                                                                                       |
-| `make typecheck`    | Type-check the sources                                                                                               |
-| `make deps`         | Check the module boundaries of the spec (dependency-cruiser)                                                         |
-| `make knip`         | Find unused files, exports and dependencies                                                                          |
-| `make test`         | Run the tests that need no Docker                                                                                    |
-| `make test-int`     | Integration tests on a real PostgreSQL in a container: ports, transactions, HTTP server, scenarios (needs Docker)    |
-| `make e2e`          | Build, start the application on a real PostgreSQL and run the journey to a statement and `/version` (needs Docker)   |
-| `make mutation`     | Mutate the critical logic; fails below a score of 80 %; reports in `reports/mutation/`                               |
-| `make coverage`     | All tests with the branch thresholds of task #3, and full unit coverage of `budgets`; reports in `reports/coverage/` |
-| `make unit`         | Run the unit tests (domain logic, services over fake ports, errors, logging)                                         |
-| `make smoke`        | Run the smoke tests (app starts, endpoints answer as specified)                                                      |
-| `make scenarios`    | Run the scenarios S1-S9 on the in-memory storage, without a database                                                 |
-| `make db-up`        | Start PostgreSQL in Docker and wait until it is healthy                                                              |
-| `make db-down`      | Stop PostgreSQL; the data stays in the Docker volume                                                                 |
-| `make db-migrate`   | Apply the migrations of `prisma/migrations` to the database of `DATABASE_URL`                                        |
-| `make db-reset`     | Delete the local database and its volume, start it again and migrate it                                              |
-| `make test-db`      | Same as `make test-int` (the name used by the criteria of task #2)                                                   |
-| `make scenarios-db` | Run the scenarios S1-S9 on PostgreSQL (the database must be up and migrated)                                         |
-| `make verify-db`    | Start and migrate PostgreSQL, run the scenarios on it, then `make test-int`                                          |
-| `make failure-demo` | Stop and start the database under the running application: 503 and recovery; result in `reports/failure-demo.txt`    |
-| `make build`        | Compile the sources to `dist/`                                                                                       |
-| `make prepush`      | Type-check, smoke and unit tests, module boundaries, build (run by the pre-push hook)                                |
-| `make verify`       | Run every check                                                                                                      |
-| `make commits`      | Check the commit messages of `FROM..TO` (default `origin/main..HEAD`)                                                |
-| `make ci`           | Run what CI requires of a pull request (needs Docker)                                                                |
-| `make protect`      | Print the `gh` commands that apply the ruleset of `main`                                                             |
-| `make image`        | Build the Docker image and check it (needs Docker)                                                                   |
-| `make deploy`       | Put `IMAGE` on staging, smoke test it, roll back on failure                                                          |
-| `make hooks-demo`   | Show in a temporary clone that the git hooks block bad commits and pushes; result in `reports/hooks-demo.txt`        |
-| `make deps-demo`    | Break each module boundary rule once and show the check fails; result in `reports/deps-demo.txt`                     |
-| `make report T=N`   | Write `docs/#N/report.md` from fresh runs of every check                                                             |
+| Target               | Description                                                                                                          |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `make help`          | Show available targets (the default)                                                                                 |
+| `make setup`         | Install dependencies from the lockfile and the git hooks                                                             |
+| `make dev`           | Start the API in watch mode with `NODE_ENV=development`                                                              |
+| `make lint`          | Check formatting, ESLint, shell scripts and Markdown links                                                           |
+| `make format`        | Format all files with Prettier                                                                                       |
+| `make typecheck`     | Type-check the sources                                                                                               |
+| `make deps`          | Check the module boundaries of the spec (dependency-cruiser)                                                         |
+| `make knip`          | Find unused files, exports and dependencies                                                                          |
+| `make test`          | Run the tests that need no Docker                                                                                    |
+| `make test-int`      | Integration tests on a real PostgreSQL in a container: ports, transactions, HTTP server, scenarios (needs Docker)    |
+| `make e2e`           | Build, start the application on a real PostgreSQL and run the journey to a statement and `/version` (needs Docker)   |
+| `make mutation`      | Mutate the critical logic; fails below a score of 80 %; reports in `reports/mutation/`                               |
+| `make coverage`      | All tests with the branch thresholds of task #3, and full unit coverage of `budgets`; reports in `reports/coverage/` |
+| `make unit`          | Run the unit tests (domain logic, services over fake ports, errors, logging)                                         |
+| `make smoke`         | Run the smoke tests (app starts, endpoints answer as specified)                                                      |
+| `make scenarios`     | Run the scenarios S1-S9 on the in-memory storage, without a database                                                 |
+| `make db-up`         | Start PostgreSQL in Docker and wait until it is healthy                                                              |
+| `make db-down`       | Stop PostgreSQL; the data stays in the Docker volume                                                                 |
+| `make db-migrate`    | Apply the migrations of `prisma/migrations` to the database of `DATABASE_URL`                                        |
+| `make db-reset`      | Delete the local database and its volume, start it again and migrate it                                              |
+| `make test-db`       | Same as `make test-int` (the name used by the criteria of task #2)                                                   |
+| `make scenarios-db`  | Run the scenarios S1-S9 on PostgreSQL (the database must be up and migrated)                                         |
+| `make verify-db`     | Start and migrate PostgreSQL, run the scenarios on it, then `make test-int`                                          |
+| `make failure-demo`  | Stop and start the database under the running application: 503 and recovery; result in `reports/failure-demo.txt`    |
+| `make build`         | Compile the sources to `dist/`                                                                                       |
+| `make prepush`       | Type-check, smoke and unit tests, module boundaries, build (run by the pre-push hook)                                |
+| `make verify`        | Run every check                                                                                                      |
+| `make commits`       | Check the commit messages of `FROM..TO` (default `origin/main..HEAD`)                                                |
+| `make ci`            | Run what CI requires of a pull request (needs Docker)                                                                |
+| `make protect`       | Print the `gh` commands that apply the ruleset of `main`                                                             |
+| `make image`         | Build the Docker image and check it (needs Docker)                                                                   |
+| `make deploy`        | Put `IMAGE` on staging, smoke test it, roll back on failure                                                          |
+| `make ci-demo`       | Show on GitHub that CI and `main` refuse each violation (pushes demo branches, needs `gh`)                           |
+| `make staging-check` | Read `/health` and `/version` of staging and its last deploy run (needs `gh`)                                        |
+| `make hooks-demo`    | Show in a temporary clone that the git hooks block bad commits and pushes; result in `reports/hooks-demo.txt`        |
+| `make deps-demo`     | Break each module boundary rule once and show the check fails; result in `reports/deps-demo.txt`                     |
+| `make report T=N`    | Write `docs/#N/report.md` from fresh runs of every check                                                             |
 
 ## CI
 

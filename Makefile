@@ -2,7 +2,7 @@ SHELL := bash
 .SHELLFLAGS := -eu -o pipefail -c
 .DEFAULT_GOAL := help
 
-.PHONY: help setup dev lint format typecheck deps knip test coverage smoke unit scenarios build prepush verify hooks-demo deps-demo report db-up db-down db-migrate db-reset test-int e2e mutation test-db scenarios-db verify-db failure-demo generate commits ci protect image deploy
+.PHONY: help setup dev lint format typecheck deps knip test coverage smoke unit scenarios build prepush verify hooks-demo deps-demo report db-up db-down db-migrate db-reset test-int e2e mutation test-db scenarios-db verify-db failure-demo generate commits ci protect image deploy ci-demo staging-check
 
 help: ## Show available targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  %-12s %s\n", $$1, $$2}'
@@ -65,7 +65,8 @@ FROM ?= origin/main
 TO ?= HEAD
 
 commits: ## Check that the commits of FROM..TO, and PR_TITLE when set, are Conventional Commits
-	pnpm exec commitlint --from $(FROM) --to $(TO)
+	# On main itself the range is empty, which commitlint calls an error.
+	range=$$(git rev-list $(FROM)..$(TO)); if [ -n "$$range" ]; then pnpm exec commitlint --from $(FROM) --to $(TO); fi
 	if [ -n "$${PR_TITLE:-}" ]; then printf '%s\n' "$$PR_TITLE" | pnpm exec commitlint; fi
 
 # The required jobs of .github/workflows/ci.yml, in their order (T4-AC-1; needs Docker).
@@ -76,6 +77,12 @@ image: generate ## Build the Docker image IMAGE (default fintrack-api) and check
 
 deploy: ## Put IMAGE on staging, smoke test it, roll back on failure (T4-AC-5, T4-AC-7)
 	node scripts/deploy.mjs
+
+ci-demo: ## Show on GitHub that CI and main refuse each violation; pushes demo branches (needs gh)
+	bash scripts/ci-demo.sh
+
+staging-check: ## Read /health and /version of staging and its last deploy run (needs gh)
+	node scripts/staging-check.mjs
 
 protect: ## Print the gh commands that apply the ruleset of main and export it (T4-AC-2)
 	@cat scripts/ruleset-commands.sh
