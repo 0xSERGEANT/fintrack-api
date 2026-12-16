@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 # `make image`: build the Docker image of IMAGE and check it (T4-AC-6): a non-root user, no
-# devDependencies and no .env inside, and a start with a production configuration against a
-# throwaway database on the PostgreSQL of docker-compose.yml, migrated as the deploy does it.
+# devDependencies and no .env inside, no secret in any layer, the history or the environment, and a
+# start with a production configuration against a throwaway database on the PostgreSQL of
+# docker-compose.yml, migrated as the deploy does it.
 set -euo pipefail
 
 image=${IMAGE:-fintrack-api}
+scanner=ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
 sha=${GIT_SHA:-$(git rev-parse HEAD)}
 container=fintrack-image-check
 database=fintrack_image_check
@@ -52,6 +54,12 @@ variables=$(docker image inspect --format '{{range .Config.Env}}{{println .}}{{e
 if grep -qE '^(DATABASE_URL|JWT_SECRET|SEED_PASSWORD|POSTGRES_PASSWORD)=' <<<"$variables"; then
     fail 'the image sets a secret in its environment'
 fi
+
+# The names above cannot find a key in a file or in a variable of another name: the scanner can.
+docker save "$image" |
+    docker run --interactive --rm --env "GITLEAKS_CONFIG_TOML=$(cat scripts/image-secrets.toml)" \
+        --entrypoint sh "$scanner" -c "$(cat scripts/image-scan.sh)" ||
+    fail 'the secret scanner found something in the image'
 
 "${compose[@]}" up -d --wait db
 # shellcheck disable=SC2016 # the variables are those of the database container.
