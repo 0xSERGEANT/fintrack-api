@@ -103,8 +103,9 @@ apply it ([ADR 0013](adr/0013-ci-and-branch-protection.md)).
 ## Deployment
 
 A push to `main` with green CI is deployed to staging, a Render web service with a Neon PostgreSQL,
-and rolled back if it does not serve the new commit. The URL of staging is the variable
-`STAGING_URL` of the GitHub environment `staging`. Values, one-time setup and rollback:
+and rolled back if it does not serve the new commit. Staging is
+<https://fintrack-api-h9pk.onrender.com> (`/version` names the deployed commit; a free service
+takes about a minute to wake). Values, one-time setup and rollback:
 [docs/#4/staging.md](docs/%234/staging.md).
 
 ## Standards
