@@ -43,6 +43,10 @@ jobs:
                   persist-credentials: false
             - uses: ./.github/actions/setup
             - run: make lint
+              env:
+                  # ShellCheck and actionlint are downloaded from GitHub releases; without a token
+                  # the shared address of a runner can hit GitHub's rate limit.
+                  GITHUB_TOKEN: ${{ github.token }}
 
     typecheck:
         runs-on: ubuntu-24.04
