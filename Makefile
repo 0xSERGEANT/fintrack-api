@@ -64,9 +64,8 @@ verify: lint typecheck deps knip coverage scenarios build ## Run every check
 FROM ?= origin/main
 TO ?= HEAD
 
-commits: ## Check that the commits of FROM..TO, and PR_TITLE when set, are Conventional Commits
-	# On main itself the range is empty, which commitlint calls an error.
-	range=$$(git rev-list $(FROM)..$(TO)); if [ -n "$$range" ]; then pnpm exec commitlint --from $(FROM) --to $(TO); fi
+commits: ## Check that the commits of FROM..TO but merges, and PR_TITLE when set, are Conventional Commits
+	range=$$(git rev-list --no-merges $(FROM)..$(TO)); for commit in $$range; do git log -1 --format=%B $$commit | pnpm exec commitlint; done
 	if [ -n "$${PR_TITLE:-}" ]; then printf '%s\n' "$$PR_TITLE" | pnpm exec commitlint; fi
 
 # The required jobs of .github/workflows/ci.yml, in their order (T4-AC-1; needs Docker).
