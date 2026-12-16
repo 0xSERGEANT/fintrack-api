@@ -2,7 +2,7 @@ SHELL := bash
 .SHELLFLAGS := -eu -o pipefail -c
 .DEFAULT_GOAL := help
 
-.PHONY: help setup dev lint format typecheck deps knip test coverage smoke unit scenarios build prepush verify hooks-demo deps-demo report db-up db-down db-migrate db-reset test-int e2e mutation test-db scenarios-db verify-db failure-demo generate commits ci protect image deploy ci-demo staging-check
+.PHONY: help seed-load setup dev lint format typecheck deps knip test coverage smoke unit scenarios build prepush verify hooks-demo deps-demo report db-up db-down db-migrate db-reset test-int e2e mutation test-db scenarios-db verify-db failure-demo generate commits ci protect image deploy ci-demo staging-check
 
 help: ## Show available targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  %-12s %s\n", $$1, $$2}'
@@ -104,6 +104,9 @@ db-down: ## Stop PostgreSQL; the data stays in the Docker volume
 
 db-migrate: ## Apply the migrations of prisma/migrations to the database of DATABASE_URL
 	pnpm exec prisma migrate deploy
+
+seed-load: ## Replace the data of DATABASE_URL with the load data set (SEED_LOAD_RESET=yes if not local)
+	node scripts/seed-load.mjs
 
 db-reset: ## Delete the local database and its volume, start it again and migrate it
 	docker compose down --volumes
