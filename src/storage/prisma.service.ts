@@ -2,6 +2,7 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import { Inject, Injectable, type OnModuleDestroy } from '@nestjs/common';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { APP_CONFIG, type AppConfig } from '../common/index.js';
+import { logged, operationName, TRANSACTION } from './database-log.js';
 import { Prisma, PrismaClient } from './generated/client.js';
 import { SqlCounter } from './sql-counter.js';
 
@@ -20,7 +21,7 @@ export type Db = PrismaClient | Prisma.TransactionClient;
  */
 @Injectable()
 export class PrismaService implements OnModuleDestroy {
-    private readonly client: PrismaClient<'query'>;
+    private readonly client: PrismaClient;
     private readonly open = new AsyncLocalStorage<Prisma.TransactionClient>();
 
     constructor(@Inject(APP_CONFIG) config: AppConfig, counter: SqlCounter) {
@@ -28,7 +29,7 @@ export class PrismaService implements OnModuleDestroy {
         if (database === null) {
             throw new Error('PrismaService needs STORAGE=postgres and a DATABASE_URL');
         }
-        this.client = new PrismaClient({
+        const client = new PrismaClient({
             adapter: new PrismaPg({
                 connectionString: database.url,
                 connectionTimeoutMillis: database.connectTimeoutMs,
@@ -41,10 +42,17 @@ export class PrismaService implements OnModuleDestroy {
             log: [{ emit: 'event', level: 'query' }],
         });
         if (config.nodeEnv !== 'production') {
-            this.client.$on('query', (event) => {
+            client.$on('query', (event) => {
                 counter.record(event.query, event.params);
             });
         }
+        // An extension of queries changes what an operation does, not its type.
+        this.client = client.$extends({
+            query: {
+                $allOperations: ({ model, operation, args, query }) =>
+                    logged(operationName(model, operation, args), () => query(args)),
+            },
+        }) as unknown as PrismaClient;
     }
 
     get db(): Db {
@@ -62,9 +70,14 @@ export class PrismaService implements OnModuleDestroy {
 
     /** One SERIALIZABLE transaction around `work`: it commits when `work` returns, else rolls back. */
     transaction<T>(work: () => Promise<T>): Promise<T> {
-        return this.client.$transaction((transaction) => this.open.run(transaction, work), {
-            isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
-        });
+        return logged(
+            'transaction',
+            () =>
+                this.client.$transaction((transaction) => this.open.run(transaction, work), {
+                    isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+                }),
+            TRANSACTION,
+        );
     }
 
     async onModuleDestroy(): Promise<void> {

@@ -2,7 +2,7 @@ SHELL := bash
 .SHELLFLAGS := -eu -o pipefail -c
 .DEFAULT_GOAL := help
 
-.PHONY: help seed-load load profile db-analyze setup dev lint format typecheck deps knip test coverage smoke unit scenarios build prepush verify hooks-demo deps-demo report db-up db-down db-migrate db-reset test-int e2e mutation test-db scenarios-db verify-db failure-demo generate commits ci protect image deploy ci-demo staging-check
+.PHONY: help seed-load load profile db-analyze setup dev lint format typecheck deps knip test coverage smoke unit scenarios build prepush verify hooks-demo deps-demo report db-up db-down db-migrate db-indexes db-reset test-int e2e mutation test-db scenarios-db verify-db failure-demo generate commits ci protect image deploy ci-demo staging-check
 
 help: ## Show available targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  %-12s %s\n", $$1, $$2}'
@@ -118,10 +118,14 @@ profile: generate ## Profile the local application under MIX load (needs Docker)
 db-analyze: generate ## EXPLAIN ANALYZE the queries of the load scenarios (needs Docker)
 	node scripts/db-analyze.mjs
 
+db-indexes: ## Build the indexes of prisma/indexes.sql in the database of DATABASE_URL, after db-migrate
+	node scripts/db-indexes.mjs
+
 db-reset: ## Delete the local database and its volume, start it again and migrate it
 	docker compose down --volumes
 	$(MAKE) db-up
 	$(MAKE) db-migrate
+	$(MAKE) db-indexes
 
 # Both start their own PostgreSQL in a container (ADR 0011): Docker must run, `make db-up` is not needed.
 test-int: generate ## Run the integration tests and the scenarios on a real PostgreSQL (T3-AC-4; needs Docker)
@@ -144,7 +148,7 @@ test-db: test-int ## Same as `make test-int`
 scenarios-db: generate ## Run the scenarios S1-S9 on PostgreSQL (T2-AC-2; the database must be up and migrated)
 	STORAGE=postgres pnpm exec vitest run tests/scenarios --no-file-parallelism $(VITEST_FLAGS)
 
-verify-db: db-up db-migrate scenarios-db test-db ## Start and migrate PostgreSQL, then run the scenarios and the tests that need it
+verify-db: db-up db-migrate db-indexes scenarios-db test-db ## Start and migrate PostgreSQL, then run the scenarios and the tests that need it
 
 failure-demo: build db-up db-migrate ## Stop and start the database under the running application, show 503 and recovery (reports/failure-demo.txt)
 	bash scripts/failure-demo.sh

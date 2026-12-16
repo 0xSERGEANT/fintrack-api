@@ -1,5 +1,6 @@
 // The schema of docs/#2/spec.md ("Data, queries and failures"), model by model. Prisma cannot
-// express the CHECK constraints; they are SQL in the first migration (prisma/migrations).
+// express the CHECK constraints; they are SQL in the first migration (prisma/migrations). An index
+// on a table that already exists goes to prisma/indexes.sql, not into a migration (ADR 0018).
 // Amounts are BigInt minor units (ADR 0004); the generated client is not in git (ADR 0009).
 
 generator client {

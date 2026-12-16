@@ -1,0 +1,16 @@
+name: Docker Hub images
+description: >-
+    Pulls the images of Docker Hub through Google's mirror and without the login of the runner,
+    which Docker Hub refused on 2026-12-16 (401, then 429). What the mirror lacks comes from Docker Hub.
+runs:
+    using: composite
+    steps:
+        - shell: bash
+          run: |
+              docker logout
+              config=/etc/docker/daemon.json
+              current='{}'
+              if [ -s "$config" ]; then current=$(cat "$config"); fi
+              jq '. + {"registry-mirrors": ["https://mirror.gcr.io"]}' <<< "$current" > "$RUNNER_TEMP/daemon.json"
+              sudo install -m 644 "$RUNNER_TEMP/daemon.json" "$config"
+              sudo systemctl restart docker

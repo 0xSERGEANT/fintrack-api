@@ -2,8 +2,7 @@
 
 ## What and why
 
-Task #2 makes the 501 endpoints of [task 1](../%231/spec.md) work, on static data, then on
-PostgreSQL.
+Make the 501 endpoints of [task 1](../%231/spec.md) work, on static data, then PostgreSQL.
 
 ## Scenarios
 
@@ -22,24 +21,24 @@ PostgreSQL.
 ## Decisions and errors
 
 - One seeded user; public: `/auth/login`, `/health`, `/docs`, `/version`.
-- Balance may be negative; archiving needs zero, repeated gives 204. A balance out of BIGINT range:
+- Balance may be negative; archiving needs zero, repeated: 204. Balance out of BIGINT range:
   409 `balance_out_of_range`.
 - Lists: `limit`, `cursor`. Money: strings ([ADR 0004](../../adr/0004-money-representation.md)).
 
-| Status | When                            |
-| ------ | ------------------------------- |
-| 400    | Validation.                     |
-| 401    | Bad token or credentials alike. |
-| 404    | Unknown or foreign ID.          |
-| 409    | Conflict; key still running.    |
-| 422    | Same key, other body.           |
-| 503    | Source down; `Retry-After`.     |
-| 429    | Throttled.                      |
-| 500    | No details.                     |
+| Status | When                         |
+| ------ | ---------------------------- |
+| 400    | Validation.                  |
+| 401    | Bad token or credentials.    |
+| 404    | Unknown or foreign ID.       |
+| 409    | Conflict; key still running. |
+| 422    | Same key, other body.        |
+| 503    | Source down; `Retry-After`.  |
+| 429    | Throttled.                   |
+| 500    | No details.                  |
 
 ## Data, queries and failures
 
-Database and ORM: [ADR 0009](../../adr/0009-postgresql-and-prisma.md).
+[ADR 0009](../../adr/0009-postgresql-and-prisma.md).
 
 ```mermaid
 erDiagram
@@ -108,15 +107,14 @@ erDiagram
 | S8            | category, upsert; one join              | 2; 1  | yes; no     |
 | S9            | account, opening, movements             | 3     | snapshot    |
 
-Write consistency: [ADR 0010](../../adr/0010-write-consistency.md).
+[ADR 0010](../../adr/0010-write-consistency.md).
 
-- One SERIALIZABLE transaction per write.
 - Retry only serialization failure and deadlock: 5 attempts, 50 ms backoff doubling, then 503.
 - `Idempotency-Key` on S6, S7 POST: key, hash, response stored in that transaction; UNIQUE
   stops duplicates; a parallel one gets the first response.
-- Timeouts: connect 2 s, statement 5 s, client 0.5 s later. Down: 503, `Retry-After: 5`, within
-  3 s; paused: within 6 s.
-- `/health`: liveness; `/health/ready`: database; the pool reconnects.
+- Timeouts: connect 2 s, statement 5 s, client 0.5 s later. Down: 503, `Retry-After: 5` in 3 s;
+  paused: in 6 s.
+- `/health`: liveness; `/health/ready`: database.
 - No SQL, stack or `DATABASE_URL` in responses or logs.
 
 ## Adapters and boundaries
@@ -133,7 +131,7 @@ Write consistency: [ADR 0010](../../adr/0010-write-consistency.md).
 
 ## Out of scope
 
-CI (#4), coverage (#3), caching (#5).
+CI, coverage, caching.
 
 ## Acceptance criteria
 
@@ -160,3 +158,6 @@ CI (#4), coverage (#3), caching (#5).
   Verified by: test `T2-AC-7`
 - **T2-AC-8** B7-B9 have 0 violations; each fires on a deliberate violation.
   Verified by: make targets `make deps` and `make deps-demo`
+- **T2-AC-9** Every log line of a request, database operations and results included, has one ID
+  ([ADR 0017](../../adr/0017-request-context-and-dependencies.md)).
+  Verified by: test `T2-AC-9` (`make e2e`)

@@ -32,3 +32,7 @@ Checked without a finding:
 | T2-AI-CUT-3 | `tests/unit/memory-balance-reader.spec.ts:67`                                     | "Exact beyond the safe integer range" is tested on memory only; no test reaches the BIGINT edge of a sum, where the adapters part: memory answers 400, postgres 500 (T2-SCN-1). T2-AC-2 covers only what the scenarios reach.           | [03-prototype](../../ai/prompts/%232/03-prototype.txt), [04-database](../../ai/prompts/%232/04-database.txt) | A test of the memory adapter says nothing about the one used in production. | definition-of-done.md: adapter behaviour is tested through the API on both storages; `balance-range.spec.ts` adds the BIGINT edge of a balance to S3, S6, S7 and S9. | `fix(db): close the task 2 audit findings`: DoD-14 in `definition-of-done.md`; `tests/scenarios/balance-range.spec.ts`.                     |
 
 Fixes: one commit for the whole step, `git log --grep="close the task 2 audit findings"`; the per-finding spec-then-fix pairs of task 1 were collapsed on purpose (see [DEFENSE](../%232/DEFENSE.md)).
+
+Found after the merge: T2-LOG-1, `src/storage/` logged no database operation, so the ID of a request
+led to its last line only, although the task asks for every operation and its result. Spec: T2-AC-9;
+[ADR 0017](../../adr/0017-request-context-and-dependencies.md). Fixed in `feat(logging): log every database operation under the request ID`.

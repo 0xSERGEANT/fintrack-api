@@ -67,15 +67,18 @@ async function healthy(baseUrl) {
     }
 }
 
-/** Builds the image of the working tree, starts the database, migrates it and starts the app. */
+/**
+ * Builds the image of the working tree, starts the database, migrates it, builds its indexes and starts
+ * the app.
+ */
 export async function startLocal(files = []) {
     const sha = run('git', ['rev-parse', 'HEAD']).trim();
     console.log(`load: building the image of ${sha.slice(0, 12)}`);
     run('docker', ['build', '--build-arg', `GIT_SHA=${sha}`, '--tag', IMAGE, '.']);
     compose(['up', '--detach', '--wait', 'db'], files);
-    run(process.execPath, ['node_modules/prisma/build/index.js', 'migrate', 'deploy'], {
-        env: { ...process.env, DATABASE_URL: LOCAL.databaseUrl },
-    });
+    const env = { ...process.env, DATABASE_URL: LOCAL.databaseUrl };
+    run(process.execPath, ['node_modules/prisma/build/index.js', 'migrate', 'deploy'], { env });
+    run(process.execPath, ['scripts/db-indexes.mjs'], { env });
     compose(['up', '--detach', '--force-recreate', 'app'], files);
     await healthy(LOCAL.baseUrl);
 }
