@@ -98,3 +98,23 @@ jobs:
                   persist-credentials: false
             - uses: ./.github/actions/setup
             - run: make build
+
+    image:
+        runs-on: ubuntu-24.04
+        timeout-minutes: 20
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+            - uses: ./.github/actions/setup
+            - run: make image
+
+    # Staging gets only what every check passed; `commits` has already run on the pull request.
+    deploy:
+        if: github.event_name == 'push'
+        needs: [lint, typecheck, architecture, coverage, integration, build, image]
+        permissions:
+            contents: read
+            packages: write
+        uses: ./.github/workflows/deploy.yml
+        secrets: inherit

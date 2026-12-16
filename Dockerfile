@@ -1,0 +1,36 @@
+# syntax=docker/dockerfile:1
+# The image of staging (ADR 0014). `make image` builds it and checks it (T4-AC-6). Migrations are a
+# release step of the deploy, not part of the start of the application.
+
+FROM node:24.24.0-alpine AS base
+ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
+WORKDIR /app
+RUN corepack enable
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+
+FROM base AS build
+# Install scripts are not needed: argon2 ships its binaries, and Prisma is only asked to generate.
+RUN pnpm install --frozen-lockfile --ignore-scripts
+# .dockerignore is an allow list, so this is only what the build reads.
+COPY . .
+ARG GIT_SHA
+RUN pnpm exec prisma generate && node scripts/write-build-info.mjs && pnpm exec nest build
+
+FROM base AS dependencies
+# Without --no-optional, pnpm also installs `prisma` and `typescript`, the optional peers of
+# @prisma/client that are devDependencies here.
+RUN pnpm install --frozen-lockfile --prod --no-optional --ignore-scripts
+
+FROM node:24.24.0-alpine
+# Links the package in the registry to the repository, so its workflows may push to it.
+LABEL org.opencontainers.image.source="https://github.com/0xSERGEANT/fintrack-api"
+ENV NODE_ENV=production
+WORKDIR /app
+COPY --from=dependencies /app/node_modules ./node_modules
+COPY --from=build /app/dist ./dist
+COPY package.json ./
+USER node
+EXPOSE 3000
+HEALTHCHECK --interval=30s --timeout=3s --start-period=15s \
+    CMD ["node", "-e", "fetch('http://127.0.0.1:' + (process.env.PORT || 3000) + '/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+CMD ["node", "dist/main.js"]

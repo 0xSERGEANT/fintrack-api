@@ -77,6 +77,8 @@ Every check, the tool behind it and where it runs is listed in [standards/checks
 | `make commits`      | Check the commit messages of `FROM..TO` (default `origin/main..HEAD`)                                                |
 | `make ci`           | Run what CI requires of a pull request (needs Docker)                                                                |
 | `make protect`      | Print the `gh` commands that apply the ruleset of `main`                                                             |
+| `make image`        | Build the Docker image and check it (needs Docker)                                                                   |
+| `make deploy`       | Put `IMAGE` on staging, smoke test it, roll back on failure                                                          |
 | `make hooks-demo`   | Show in a temporary clone that the git hooks block bad commits and pushes; result in `reports/hooks-demo.txt`        |
 | `make deps-demo`    | Break each module boundary rule once and show the check fails; result in `reports/deps-demo.txt`                     |
 | `make report T=N`   | Write `docs/#N/report.md` from fresh runs of every check                                                             |
@@ -85,7 +87,7 @@ Every check, the tool behind it and where it runs is listed in [standards/checks
 
 GitHub Actions runs [ci.yml](.github/workflows/ci.yml) on every pull request and push to `main`:
 one job per check, each calling a make target (`commits`, `lint`, `typecheck`, `architecture`,
-`coverage`, `integration`, `build`). [mutation.yml](.github/workflows/mutation.yml) runs
+`coverage`, `integration`, `build`, `image`). [mutation.yml](.github/workflows/mutation.yml) runs
 `make mutation` after a push to `main`. To run the same checks locally, with Docker running:
 
 ```sh
@@ -95,6 +97,13 @@ make ci
 `main` is protected by the ruleset [main.json](.github/rulesets/main.json): changes only through a
 pull request with every CI job green, no force push and no bypass. `make protect` prints how to
 apply it ([ADR 0013](adr/0013-ci-and-branch-protection.md)).
+
+## Deployment
+
+A push to `main` with green CI is deployed to staging, a Render web service with a Neon PostgreSQL,
+and rolled back if it does not serve the new commit. The URL of staging is the variable
+`STAGING_URL` of the GitHub environment `staging`. Values, one-time setup and rollback:
+[docs/#4/staging.md](docs/%234/staging.md).
 
 ## Standards
 

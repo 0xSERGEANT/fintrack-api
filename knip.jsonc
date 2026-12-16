@@ -6,6 +6,8 @@
         "src/main.ts",
         // Run as `node scripts/report.mjs` by `make report`; knip does not read the Makefile.
         "scripts/report.mjs",
+        // Run by `make deploy`; its test starts it as a process, not as an import.
+        "scripts/deploy.mjs",
         // Read by the Prisma CLI (`make db-migrate`); its import of prisma/config is the use of
         // the prisma dependency.
         "prisma.config.mjs",

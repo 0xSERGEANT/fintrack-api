@@ -2,7 +2,7 @@ SHELL := bash
 .SHELLFLAGS := -eu -o pipefail -c
 .DEFAULT_GOAL := help
 
-.PHONY: help setup dev lint format typecheck deps knip test coverage smoke unit scenarios build prepush verify hooks-demo deps-demo report db-up db-down db-migrate db-reset test-int e2e mutation test-db scenarios-db verify-db failure-demo generate commits ci protect
+.PHONY: help setup dev lint format typecheck deps knip test coverage smoke unit scenarios build prepush verify hooks-demo deps-demo report db-up db-down db-migrate db-reset test-int e2e mutation test-db scenarios-db verify-db failure-demo generate commits ci protect image deploy
 
 help: ## Show available targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  %-12s %s\n", $$1, $$2}'
@@ -69,7 +69,13 @@ commits: ## Check that the commits of FROM..TO, and PR_TITLE when set, are Conve
 	if [ -n "$${PR_TITLE:-}" ]; then printf '%s\n' "$$PR_TITLE" | pnpm exec commitlint; fi
 
 # The required jobs of .github/workflows/ci.yml, in their order (T4-AC-1; needs Docker).
-ci: commits lint typecheck deps knip coverage test-int e2e build ## Run what CI requires of a pull request
+ci: commits lint typecheck deps knip coverage test-int e2e build image ## Run what CI requires of a pull request
+
+image: generate ## Build the Docker image IMAGE (default fintrack-api) and check it (T4-AC-6; needs Docker)
+	bash scripts/image-check.sh
+
+deploy: ## Put IMAGE on staging, smoke test it, roll back on failure (T4-AC-5, T4-AC-7)
+	node scripts/deploy.mjs
 
 protect: ## Print the gh commands that apply the ruleset of main and export it (T4-AC-2)
 	@cat scripts/ruleset-commands.sh

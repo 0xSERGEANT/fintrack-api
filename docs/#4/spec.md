@@ -36,12 +36,12 @@ developer). The repository must be public or on GitHub Pro.
 After a green CI of a push to `main`: build the image tagged with the sha, apply migrations, deploy,
 then check that `/health` is 200 and `/version` returns the sha.
 
-| Value                                       | Lives in                                               |
-| ------------------------------------------- | ------------------------------------------------------ |
-| `JWT_SECRET`, `SEED_EMAIL`, `SEED_PASSWORD` | the platform                                           |
-| `DATABASE_URL`                              | the platform and GitHub environment `staging` (secret) |
-| deploy hook                                 | GitHub environment `staging` (secret)                  |
-| staging URL                                 | GitHub environment `staging` (variable)                |
+| Value                                     | Lives in                                               |
+| ----------------------------------------- | ------------------------------------------------------ |
+| `JWT_SECRET`, `JWT_TTL_SECONDS`, `SEED_*` | the platform                                           |
+| `DATABASE_URL`                            | the platform and GitHub environment `staging` (secret) |
+| deploy hook                               | GitHub environment `staging` (secret)                  |
+| staging URL                               | GitHub environment `staging` (variable)                |
 
 A failed deploy or smoke test makes the run red and leaves the previous version. The database is not
 rolled back, so a migration must suit that version too.

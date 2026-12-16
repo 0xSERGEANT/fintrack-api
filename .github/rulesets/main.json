@@ -35,7 +35,8 @@
                     { "context": "architecture", "integration_id": 15368 },
                     { "context": "coverage", "integration_id": 15368 },
                     { "context": "integration", "integration_id": 15368 },
-                    { "context": "build", "integration_id": 15368 }
+                    { "context": "build", "integration_id": 15368 },
+                    { "context": "image", "integration_id": 15368 }
                 ]
             }
         }

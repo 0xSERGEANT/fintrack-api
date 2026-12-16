@@ -1,0 +1,20 @@
+Крок 4. CD на стейдж за ADR 0014 і docs/#4/spec.md.
+
+- Dockerfile: multi-stage (встановлення з lockfile, збірка, лише production-залежності), користувач
+  не root, ARG GIT_SHA для /version, HEALTHCHECK; .dockerignore без .env, тестів і reports/.
+  `make image` збирає образ і перевіряє T4-AC-6: користувач, відсутність devDependencies і .env,
+  старт контейнера з production-конфігом і БД із docker-compose.
+- Міграції - окремий release-крок до перемикання трафіку (`prisma migrate deploy`), не під час
+  старту кожного екземпляра.
+- .github/workflows/deploy.yml: лише після зеленого CI на main; образ у GHCR з тегом sha; деплой на
+  платформу її CLI або API з токеном із секретів; environment staging з URL (T4-AC-4). Smoke:
+  /health 200 і /version == github.sha (T4-AC-5) з повторами до N хвилин; невдача - прогін червоний і відкат, як у spec
+  (T4-AC-7).
+- Секрети: перелік змінних і секретів (GitHub і платформа) з поясненням кожного; покрокова
+  інструкція створення стейджу й БД на платформі і команди `gh secret set` - для мене, не
+  запускай. Seed-користувач стейджу - із секретів, не з .env.example.
+- README.md: URL стейджу, як працює деплой, як відкотити; standards/checks.md - нові рядки.
+
+Коміти: Dockerfile і make image; release-крок міграцій; workflow деплою зі smoke.
+Готово, коли `make image` проходить локально, а після мого merge тестового PR (або push у main)
+деплой зелений і `curl <staging>/version` повертає sha коміту.
