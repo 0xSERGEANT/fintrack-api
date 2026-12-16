@@ -19,7 +19,7 @@ RUN pnpm exec prisma generate && node scripts/write-build-info.mjs && pnpm exec 
 FROM base AS dependencies
 # Without --no-optional, pnpm also installs `prisma` and `typescript`, the optional peers of
 # @prisma/client that are devDependencies here.
-RUN pnpm install --frozen-lockfile --prod --no-optional --ignore-scripts
+RUN pnpm install --frozen-lockfile --prod --ignore-scripts
 
 FROM node:24.24.0-alpine
 # Links the package in the registry to the repository, so its workflows may push to it.
