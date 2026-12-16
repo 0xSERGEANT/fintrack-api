@@ -15,7 +15,7 @@ jobs:
         permissions:
             contents: read
             packages: write
-        # One deploy at a time; a running one is never cut off between migration and smoke test.
+        # One deploy at a time; a running one is never cut off before its smoke test.
         concurrency:
             group: staging
             cancel-in-progress: false
@@ -47,10 +47,6 @@ jobs:
                   fi
                   digest=$(docker buildx imagetools inspect "$tag" --format '{{.Manifest.Digest}}')
                   echo "IMAGE=${tag%:*}@$digest" >> "$GITHUB_ENV"
-            - name: Apply migrations (release step, before the new version gets traffic)
-              run: make db-migrate
-              env:
-                  DATABASE_URL: ${{ secrets.DATABASE_URL }}
             - name: Deploy, smoke test, roll back on failure
               run: make deploy
               env:

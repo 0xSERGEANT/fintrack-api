@@ -8,6 +8,8 @@
         "scripts/report.mjs",
         // Run by `make deploy`; its test starts it as a process, not as an import.
         "scripts/deploy.mjs",
+        // Run by `make db-indexes` and by the start of the image.
+        "scripts/db-indexes.mjs",
         // Run by `make staging-check`.
         "scripts/staging-check.mjs",
         // Read by the Prisma CLI (`make db-migrate`); its import of prisma/config is the use of

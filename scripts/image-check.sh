@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # `make image`: build the Docker image of IMAGE and check it (T4-AC-6): a non-root user, no
 # devDependencies and no .env inside, no secret in any layer, the history or the environment, and a
-# start with a production configuration against a throwaway database on the PostgreSQL of
-# docker-compose.yml, migrated as the deploy does it.
+# start with a production configuration against an empty throwaway database on the PostgreSQL of
+# docker-compose.yml, which the container migrates itself, and not at all without one (T4-AC-8).
 set -euo pipefail
 
 image=${IMAGE:-fintrack-api}
@@ -77,9 +77,6 @@ trap cleanup EXIT
 cleanup
 psql "CREATE DATABASE $database"
 
-address=$("${compose[@]}" port db 5432)
-DATABASE_URL="postgresql://$credentials@$address/$database" pnpm exec prisma migrate deploy
-
 network=$(docker inspect --format '{{range $name, $_ := .NetworkSettings.Networks}}{{$name}}{{end}}' \
     "$("${compose[@]}" ps -q db)")
 secret() {
@@ -125,5 +122,20 @@ const { BASE, SHA, PASSWORD } = process.env;
     docker logs "$container" >&2
     fail 'the application in the container does not answer as expected'
 }
+
+# The indexes are built in the background of the start, each by its own statement.
+wanted=$(grep -c '^CREATE INDEX' prisma/indexes.sql)
+built=0
+for _ in $(seq 30); do
+    built=$(docker logs "$container" 2>&1 | grep -c '^db-indexes: .* is ready$' || true)
+    [ "$built" = "$wanted" ] && break
+    sleep 1
+done
+[ "$built" = "$wanted" ] || fail "the container built $built of $wanted indexes"
+
+# Port 1 answers nothing: a version that cannot migrate must stop, not serve.
+if docker run --rm --env DATABASE_URL=postgresql://nobody@127.0.0.1:1/none "$image" >/dev/null 2>&1; then
+    fail 'the container started without its migrations'
+fi
 
 echo "make image: $image runs as uid $user, without devDependencies or .env, /version $sha"

@@ -10,6 +10,8 @@
 !prisma
 !src
 !scripts/write-build-info.mjs
+!scripts/start.sh
+!scripts/db-indexes.mjs
 # Generated in the image from these sources, never taken from the machine that builds.
 src/storage/generated
 src/health/build-info.generated.ts

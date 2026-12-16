@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
-# The image of staging (ADR 0014). `make image` builds it and checks it (T4-AC-6). Migrations are a
-# release step of the deploy, not part of the start of the application.
+# The image of staging (ADR 0014). `make image` builds it and checks it (T4-AC-6). Its start applies
+# the migrations (scripts/start.sh, ADR 0016), so it holds the Prisma CLI.
 
 FROM node:24.24.0-alpine AS base
 ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
@@ -20,6 +20,8 @@ FROM base AS dependencies
 # Without --no-optional, pnpm also installs `prisma` and `typescript`, the optional peers of
 # @prisma/client that are devDependencies here.
 RUN pnpm install --frozen-lockfile --prod --no-optional --ignore-scripts
+# The one script that is needed: it downloads the schema engine of `prisma migrate deploy`.
+RUN pnpm rebuild @prisma/engines
 
 FROM node:24.24.0-alpine
 # Links the package in the registry to the repository, so its workflows may push to it.
@@ -28,9 +30,11 @@ ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=dependencies /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
-COPY package.json ./
+COPY package.json prisma.config.mjs ./
+COPY prisma ./prisma
+COPY scripts/start.sh scripts/db-indexes.mjs ./scripts/
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=3s --start-period=15s \
     CMD ["node", "-e", "fetch('http://127.0.0.1:' + (process.env.PORT || 3000) + '/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
-CMD ["node", "dist/main.js"]
+CMD ["sh", "scripts/start.sh"]
