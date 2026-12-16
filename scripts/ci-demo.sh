@@ -66,7 +66,8 @@ violate() {
                 "it('fails on purpose', () => {" '    expect(1).toBe(2);' '});' \
                 >tests/unit/ci-demo.spec.ts
             ;;
-        build) sed -i 's/"include": \["src"\]/"include": ["no-sources"]/' tsconfig.build.json ;;
+        # Only the build reads this setting. An empty "include" would not do: nest build exits 0.
+        build) sed -i 's/tsconfig.build.json/tsconfig.missing.json/' nest-cli.json ;;
         commit) printf '\n' >>README.md ;;
     esac
 }
