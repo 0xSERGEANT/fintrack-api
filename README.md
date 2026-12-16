@@ -103,6 +103,8 @@ Decisions are recorded as ADRs in `adr/`, made from the [ADR template](standards
 | [0010](adr/0010-write-consistency.md)             | SERIALIZABLE transactions with retry, Idempotency-Key in the same transaction |
 | [0011](adr/0011-database-of-integration-tests.md) | A PostgreSQL container per test run (Testcontainers)                          |
 | [0012](adr/0012-scope-of-mutation-testing.md)     | Mutation testing of the critical logic, killed by unit and property tests     |
+| [0013](adr/0013-ci-and-branch-protection.md)      | GitHub Actions and a ruleset on main                                          |
+| [0014](adr/0014-staging-platform.md)              | Staging on Render, database on Neon                                           |
 
 ## Tasks
 

@@ -2,66 +2,76 @@
 
 ## What and why
 
-The checks of tasks [1](../%231/spec.md)-[3](../%233/spec.md) run only when a developer runs them, and
-nothing is deployed. Task #4 makes CI block a merge that fails them, and puts every commit of `main`
-on a staging server reachable from the internet.
+The checks of tasks [1](../%231/spec.md)-[3](../%233/spec.md) run only by hand and nothing is
+deployed. Task #4 blocks a merge that fails them and puts every commit of `main` on staging.
 
 ## CI checks
 
-Each job calls the make target of [checks.md](../../standards/checks.md), so CI and a developer run
-the same command.
+Each job calls a make target, so CI and a developer run the same command.
 
-| Check                             | Job            | Make target         | Trigger                | Required to merge |
-| --------------------------------- | -------------- | ------------------- | ---------------------- | ----------------- |
-| Conventional commits and PR title | `commits`      | `make commits`      | PR                     | yes               |
-| Formatting and lint               | `lint`         | `make lint`         | PR, push to `main`     | yes               |
-| Types                             | `typecheck`    | `make typecheck`    | PR, push to `main`     | yes               |
-| Module boundaries, unused code    | `architecture` | `make deps knip`    | PR, push to `main`     | yes               |
-| Tests without Docker, coverage    | `coverage`     | `make coverage`     | PR, push to `main`     | yes               |
-| Integration and E2E               | `integration`  | `make test-int e2e` | PR, push to `main`     | yes               |
-| Build                             | `build`        | `make build`        | PR, push to `main`     | yes               |
-| Docker image                      | `image`        | `make image`        | PR, push to `main`     | yes               |
-| Mutation testing                  | `mutation`     | `make mutation`     | push to `main`, manual | no                |
+| Check                             | Job            | Make target         | Trigger                | Required |
+| --------------------------------- | -------------- | ------------------- | ---------------------- | -------- |
+| Conventional commits and PR title | `commits`      | `make commits`      | PR                     | yes      |
+| Formatting and lint               | `lint`         | `make lint`         | PR, push to `main`     | yes      |
+| Types                             | `typecheck`    | `make typecheck`    | PR, push to `main`     | yes      |
+| Boundaries, unused code           | `architecture` | `make deps knip`    | PR, push to `main`     | yes      |
+| Tests without Docker, coverage    | `coverage`     | `make coverage`     | PR, push to `main`     | yes      |
+| Integration and E2E               | `integration`  | `make test-int e2e` | PR, push to `main`     | yes      |
+| Build                             | `build`        | `make build`        | PR, push to `main`     | yes      |
+| Docker image                      | `image`        | `make image`        | PR, push to `main`     | yes      |
+| Mutation testing                  | `mutation`     | `make mutation`     | push to `main`, manual | no       |
 
-Mutation testing runs in its own workflow and blocks neither a PR nor a deploy: a full run takes
-minutes, and its score is already defended in [task #3](../%233/report.md).
+Mutation testing takes minutes, so it has its own workflow and blocks nothing.
 
-Decision: CI and branch protection
+[ADR 0013](../../adr/0013-ci-and-branch-protection.md): GitHub Actions and a ruleset.
 
 ## Merge policy
 
-- `main` changes only through a pull request.
-- The required checks are the jobs marked yes above, by name, on a branch up to date with `main`.
-- No force push and no deletion of `main`.
-- A PR is merged with a merge commit (DoD-13 of [definition-of-done.md](../../standards/definition-of-done.md)).
-- Nobody bypasses these rules, the owner included. No approval is required: there is one developer.
-- The rules are a ruleset kept in the repository. GitHub Free enforces no ruleset on a private
-  repository, so the repository is public or its owner has GitHub Pro.
+`main` changes only through a pull request with every required job green on a branch up to date with
+`main`, merged with a merge commit. No force push, no deletion, no bypass, no approval (one
+developer). The repository must be public or on GitHub Pro.
 
 ## Continuous deployment
 
-A push to `main` with a green CI runs, without a manual step:
+After a green CI of a push to `main`: build the image tagged with the sha, apply migrations, deploy,
+then check that `/health` is 200 and `/version` returns the sha.
 
-1. Build the image, tagged with the commit sha, and push it to the registry.
-2. Apply the database migrations.
-3. Deploy that image.
-4. Smoke test: `/health` answers 200 and `/version` returns the sha of the commit.
+| Value                                       | Lives in                                               |
+| ------------------------------------------- | ------------------------------------------------------ |
+| `JWT_SECRET`, `SEED_EMAIL`, `SEED_PASSWORD` | the platform                                           |
+| `DATABASE_URL`                              | the platform and GitHub environment `staging` (secret) |
+| deploy hook                                 | GitHub environment `staging` (secret)                  |
+| staging URL                                 | GitHub environment `staging` (variable)                |
 
-The target is a staging platform with a public HTTPS URL and a managed PostgreSQL 17.
+A failed deploy or smoke test makes the run red and leaves the previous version. The database is not
+rolled back, so a migration must suit that version too.
 
-| Value                                                       | Lives in                                    |
-| ----------------------------------------------------------- | ------------------------------------------- |
-| `DATABASE_URL`, `JWT_SECRET`, `SEED_EMAIL`, `SEED_PASSWORD` | environment of the platform                 |
-| deploy token                                                | GitHub environment `staging`, as a secret   |
-| staging URL                                                 | GitHub environment `staging`, as a variable |
-
-The owner of the repository sets them all; none is in the repository or in the image.
-
-A failed deploy or smoke test makes the run red, and staging keeps or gets back the previous
-version. The database is not rolled back, so a migration must work with that version too.
-
-Decision: staging platform
+[ADR 0014](../../adr/0014-staging-platform.md): Render and Neon.
 
 ## Out of scope
 
-New API behaviour; load testing and profiling (#5); a production environment: only staging.
+New API behaviour; load testing and profiling (#5); a production environment.
+
+## Acceptance criteria
+
+- **T4-AC-1** CI runs every check above as its own job on its triggers; `make ci` runs the required
+  ones locally.
+  Verified by: make target `make ci`
+- **T4-AC-2** A PR without green required checks cannot be merged and a direct push to `main` is
+  refused; the report holds the ruleset and both refusals.
+  Verified by: make targets `make protect` and `make ci-demo`
+- **T4-AC-3** CI fails on a deliberate break of formatting, lint, types, a test, the build and the
+  commit convention; the report links the red runs.
+  Verified by: make target `make ci-demo`
+- **T4-AC-4** A push to `main` deploys to staging without a manual step; `/health` answers 200 from
+  the internet.
+  Verified by: make target `make staging-check`
+- **T4-AC-5** `/version` of staging returns the sha of the deployed commit, the one of the deploy
+  run.
+  Verified by: make target `make staging-check`
+- **T4-AC-6** The image runs as a non-root user, holds no devDependencies or secrets, and starts
+  with a production configuration.
+  Verified by: make target `make image`
+- **T4-AC-7** A failed smoke test makes the run red and does not leave the broken version on
+  staging.
+  Verified by: test `T4-AC-7` (`make test`)
