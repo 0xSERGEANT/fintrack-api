@@ -74,7 +74,7 @@ ci: commits lint typecheck deps knip coverage test-int e2e build image ## Run wh
 image: generate ## Build the Docker image IMAGE (default fintrack-api) and check it (T4-AC-6; needs Docker)
 	bash scripts/image-check.sh
 
-deploy: ## Put IMAGE on staging, smoke test it, roll back on failure (T4-AC-5, T4-AC-7)
+deploy: ## Put IMAGE (by digest) on staging, prove the release, roll back on failure (T4-AC-5, T4-AC-7)
 	node scripts/deploy.mjs
 
 ci-demo: ## Show on GitHub that CI and main refuse each violation; pushes demo branches (needs gh)

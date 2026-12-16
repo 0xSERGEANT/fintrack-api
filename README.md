@@ -78,7 +78,7 @@ Every check, the tool behind it and where it runs is listed in [standards/checks
 | `make ci`            | Run what CI requires of a pull request (needs Docker)                                                                |
 | `make protect`       | Print the `gh` commands that apply the ruleset of `main`                                                             |
 | `make image`         | Build the Docker image and check it (needs Docker)                                                                   |
-| `make deploy`        | Put `IMAGE` on staging, smoke test it, roll back on failure                                                          |
+| `make deploy`        | Put `IMAGE` on staging, prove the release, roll back on failure                                                      |
 | `make ci-demo`       | Show on GitHub that CI and `main` refuse each violation (pushes demo branches, needs `gh`)                           |
 | `make staging-check` | Read `/health` and `/version` of staging and its last deploy run (needs `gh`)                                        |
 | `make hooks-demo`    | Show in a temporary clone that the git hooks block bad commits and pushes; result in `reports/hooks-demo.txt`        |

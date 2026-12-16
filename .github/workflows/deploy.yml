@@ -49,4 +49,5 @@ jobs:
               env:
                   GIT_SHA: ${{ github.sha }}
                   STAGING_URL: ${{ vars.STAGING_URL }}
-                  RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+                  RENDER_SERVICE_ID: ${{ vars.RENDER_SERVICE_ID }}
+                  RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
