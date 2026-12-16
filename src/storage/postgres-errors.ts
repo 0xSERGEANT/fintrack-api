@@ -142,3 +142,9 @@ export function mapStorageError(error: unknown): unknown {
     }
     return error;
 }
+
+/** What a log line names a failure by: its code, or its class. Never its message, which quotes the SQL. */
+export function storageErrorCode(error: unknown): string {
+    const [code] = codesOf(describing(error));
+    return code ?? (error instanceof Error ? error.name : 'unknown');
+}

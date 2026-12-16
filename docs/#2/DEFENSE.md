@@ -19,7 +19,7 @@ each criterion was reworded in the spec first, as `-rev2` with the old text stru
 | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------ | -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | T2-FAIL-1 | A paused database hung every read: only the server had a statement timeout. `GET /accounts` had no answer in 40 s; the demo only stopped the database. | [01-spec](../../ai/prompts/%232/01-spec.txt)           | "Within the timeout" must hold for a silent database, not only a dead one. | T2-AC-6-rev2: the demo also pauses the database; client timeout 0.5 s after the statement's. | `query_timeout` in [prisma.service.ts](../../src/storage/prisma.service.ts); step 2 of `failure-demo.sh`                                                     |
 | T2-SCN-1  | Two incomes of 2^63-1 were 201, then every `GET /accounts` of the user answered 500: amounts were checked against BIGINT, balances were not.           | [03-prototype](../../ai/prompts/%232/03-prototype.txt) | A write must not create a state that reads cannot show.                    | Decisions: a balance out of BIGINT range is 409 `balance_out_of_range`.                      | `requireRoom` in [accounts.service.ts](../../src/modules/accounts/accounts.service.ts); [balance-range.spec.ts](../../tests/scenarios/balance-range.spec.ts) |
-| T2-QRY-1  | One statement per list, so the SQL counter was green, but the budgets query scanned `transactions` once per budget (51 scans, 372 ms).                 | [04-database](../../ai/prompts/%232/04-database.txt)   | One statement is not "no N+1" if its plan loops over the history.          | T2-AC-3-rev2: no Seq Scan in the EXPLAIN at 10,000 rows; ER names the indexes.               | [migration](../../prisma/migrations/20261207120000_movement_indexes/migration.sql); [query-plans.spec.ts](../../tests/db/query-plans.spec.ts)                |
+| T2-QRY-1  | One statement per list, so the SQL counter was green, but the budgets query scanned `transactions` once per budget (51 scans, 372 ms).                 | [04-database](../../ai/prompts/%232/04-database.txt)   | One statement is not "no N+1" if its plan loops over the history.          | T2-AC-3-rev2: no Seq Scan in the EXPLAIN at 10,000 rows; ER names the indexes.               | [indexes.sql](../../prisma/indexes.sql); [query-plans.spec.ts](../../tests/db/query-plans.spec.ts)                                                           |
 
 The other three findings: T2-AI-CUT-1 (the storm test stayed green with one attempt, and 4-7 % of
 unrelated writes were 503; now 5 attempts, doubling backoff, T2-AC-4-rev2), T2-AI-CUT-2 (the SQL
@@ -44,6 +44,14 @@ type safety (T2-SCN-1 lived there), conflicts are routine and some are false pos
 [postgres-errors.ts](../../src/storage/postgres-errors.ts), turns them into 503 or 500.
 Confirmed by T2-AC-3 and T2-AC-4 in `make test-db`, T2-AC-2 in `make scenarios-db`, and B7 in
 `make deps`.
+
+## Dependencies and the ID of a request
+
+[ADR 0015](../../adr/0015-request-context-and-dependencies.md): Nest injects the resources, the user is
+the argument `userId`, and the `businessProcessId` lives in an AsyncLocalStorage, so no function
+passes it on. Added after the task was merged (T2-LOG-1): until then only the last line of a request
+was logged, and no database operation. [database-log.ts](../../src/storage/database-log.ts) logs each of
+them in one place; T2-AC-9 reads the log of the built application.
 
 ## Verification
 

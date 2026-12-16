@@ -29,9 +29,12 @@ environment `staging` (T4-CD-3) is a repository setting, [commands](../%234/stag
 [ADR 0014](../../adr/0014-staging-platform.md). Alternatives: Fly.io (not free beyond a trial), Railway
 (one monthly credit for application and database, so staging can stop mid-month) and a VPS (costs
 money, patching and backups are mine). Render runs the image of CI and gives a failing version no
-traffic, Neon offers PostgreSQL 17, both free. The price: the service sleeps after 15 idle minutes,
-migrations run in the workflow, so `DATABASE_URL` is also a GitHub secret, and the proof of a release
-needs an API key of Render.
+traffic, Neon offers PostgreSQL 17, both free. The price: the service sleeps after 15 idle
+minutes, and the proof of a release needs an API key of Render.
+
+Migrations run at the start of the container, not on the runner, so CI has no access to the database
+([ADR 0016](../../adr/0016-migrations-at-container-start.md), T4-CD-4). Render gives the new version no
+traffic before it listens, which is after the migrations; indexes are built apart, in the background.
 
 ## Verification
 

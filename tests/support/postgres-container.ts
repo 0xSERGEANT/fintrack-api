@@ -21,6 +21,7 @@ export default async function setup(): Promise<() => Promise<void>> {
     const container = await new PostgreSqlContainer(composeImage()).start();
     process.env.DATABASE_URL = container.getConnectionUri();
     execSync('pnpm exec prisma migrate deploy', { env: process.env, stdio: 'pipe' });
+    execSync('node scripts/db-indexes.mjs', { env: process.env, stdio: 'pipe' });
     return async () => {
         await container.stop();
     };

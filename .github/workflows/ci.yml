@@ -91,6 +91,7 @@ jobs:
               with:
                   persist-credentials: false
             - uses: ./.github/actions/setup
+            - uses: ./.github/actions/docker-hub
             - run: make test-int e2e
 
     build:
@@ -111,6 +112,7 @@ jobs:
               with:
                   persist-credentials: false
             - uses: ./.github/actions/setup
+            - uses: ./.github/actions/docker-hub
             - run: make image
             # The deploy ships this very image, not a second build (T4-CD-2).
             - name: Save the checked image
