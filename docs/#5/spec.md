@@ -31,8 +31,6 @@ Data set: one user, 5 accounts of one currency, 20 categories, budgets, 50 000 t
 A run warms up for 30 s, measures 60 s at a
 constant arrival rate, is repeated 3 times and records `/version` of the target.
 
-Metrics: those of T5-AC-1 and T5-AC-2.
-
 p95 targets, local: L1 and L2 100 ms; L3 to L5 150 ms; L6 500 ms; MIX 200 ms; no errors.
 
 ## Database analysis
@@ -42,8 +40,8 @@ indexes used, missing and unused.
 
 ## The library
 
-`packages/accounts` of the pnpm workspace ([ADR 0015](../../adr/0015-accounts-library-boundary-and-di.md)). It holds the domain,
-service and ports of `accounts`; the structure test of #1 and the critical files of #3 follow them.
+`packages/accounts` of the pnpm workspace holds the domain, service and ports of `accounts`; the
+checks of #1 and #3 follow them ([ADR 0015](../../adr/0015-accounts-library-boundary-and-di.md)).
 
 ## Bottleneck and module
 
@@ -81,6 +79,7 @@ frontend.
   Verified by: make targets `make typecheck` and `make build`
 - **T5-AC-6** The library imports no `src/`, Prisma, database driver or app module.
   Verified by: make targets `make deps` and `make deps-demo`
-- **T5-AC-7** Behaviour is unchanged: the tests of #2 and #3 pass; the library has
-  unit tests with fakes.
+- **T5-AC-7-rev2** ~~Behaviour is unchanged.~~ The tests of #2 and #3 pass, the library has unit
+  tests with fakes, and the database refuses to change the kind of a category, so a stored balance
+  cannot drift ([audit](../%235/audit.md), T5-LIB-1).
   Verified by: make targets `make verify`, `make test-int` and `make e2e`
