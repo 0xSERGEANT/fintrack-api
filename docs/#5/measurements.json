@@ -82,6 +82,144 @@
         },
         {
             "label": "after",
+            "version": "9b9b110",
+            "rows": [
+                {
+                    "scenario": "L1",
+                    "p50": 3.4,
+                    "p95": 4.2,
+                    "p99": 4.7,
+                    "spread": 0.1,
+                    "rate": 50.0,
+                    "errors": 0.0
+                },
+                {
+                    "scenario": "L2",
+                    "p50": 4.0,
+                    "p95": 4.9,
+                    "p99": 5.8,
+                    "spread": 0.2,
+                    "rate": 50.0,
+                    "errors": 0.0
+                },
+                {
+                    "scenario": "L3",
+                    "p50": 11.1,
+                    "p95": 4022.6,
+                    "p99": 4639.1,
+                    "spread": 4481.7,
+                    "rate": 49.4,
+                    "errors": 10.0
+                },
+                {
+                    "scenario": "L4",
+                    "p50": 11.0,
+                    "p95": 17.8,
+                    "p99": 286.9,
+                    "spread": 1.5,
+                    "rate": 50.0,
+                    "errors": 0.07
+                },
+                {
+                    "scenario": "L5",
+                    "p50": 5.7,
+                    "p95": 6.5,
+                    "p99": 7.1,
+                    "spread": 0.1,
+                    "rate": 50.0,
+                    "errors": 0.0
+                },
+                {
+                    "scenario": "L6",
+                    "p50": 2263.2,
+                    "p95": 2557.6,
+                    "p99": 3935.9,
+                    "spread": 42.0,
+                    "rate": 48.7,
+                    "errors": 46.25
+                },
+                {
+                    "scenario": "MIX",
+                    "p50": 4.4,
+                    "p95": 29.8,
+                    "p99": 36.9,
+                    "spread": 0.5,
+                    "rate": 50.0,
+                    "errors": 0.0
+                }
+            ]
+        },
+        {
+            "label": "after, 00:31, busy machine",
+            "version": "9b9b110",
+            "rows": [
+                {
+                    "scenario": "L1",
+                    "p50": 3.5,
+                    "p95": 4.9,
+                    "p99": 6.2,
+                    "spread": 0.4,
+                    "rate": 50.0,
+                    "errors": 0.0
+                },
+                {
+                    "scenario": "L2",
+                    "p50": 4.4,
+                    "p95": 9.8,
+                    "p99": 55.1,
+                    "spread": 7.1,
+                    "rate": 50.0,
+                    "errors": 0.0
+                },
+                {
+                    "scenario": "L3",
+                    "p50": 2056.1,
+                    "p95": 8985.7,
+                    "p99": 11142.6,
+                    "spread": 10852.3,
+                    "rate": 47.4,
+                    "errors": 22.67
+                },
+                {
+                    "scenario": "L4",
+                    "p50": 4394.0,
+                    "p95": 11028.4,
+                    "p99": 11438.1,
+                    "spread": 322.8,
+                    "rate": 45.4,
+                    "errors": 62.54
+                },
+                {
+                    "scenario": "L5",
+                    "p50": 6.4,
+                    "p95": 11.4,
+                    "p99": 55.5,
+                    "spread": 6.0,
+                    "rate": 50.0,
+                    "errors": 0.0
+                },
+                {
+                    "scenario": "L6",
+                    "p50": 2400.0,
+                    "p95": 3949.9,
+                    "p99": 7993.0,
+                    "spread": 2050.1,
+                    "rate": 47.8,
+                    "errors": 69.25
+                },
+                {
+                    "scenario": "MIX",
+                    "p50": 7.9,
+                    "p95": 167.6,
+                    "p99": 688.9,
+                    "spread": 374.8,
+                    "rate": 50.0,
+                    "errors": 0.03
+                }
+            ]
+        },
+        {
+            "label": "after, without the fix of T5-PERF-3",
             "version": "5c18309",
             "rows": [
                 {
@@ -141,6 +279,30 @@
             "database": "2.2 s of 8279 statements",
             "rss": "169 to 176",
             "heap": "47 to 62"
+        },
+        {
+            "label": "after, MIX, 01:06, busy machine",
+            "version": "9b9b110",
+            "p95": "3379 ms",
+            "errors": "3.4 %",
+            "cpu": "88.2 %",
+            "loopBusy": "93.1 %",
+            "loopP99": "106.3",
+            "database": "4.3 s of 13097 statements",
+            "rss": "166 to 181",
+            "heap": "47 to 66"
+        },
+        {
+            "label": "after, MIX, 01:57",
+            "version": "9b9b110",
+            "p95": "32 ms",
+            "errors": "0.0 %",
+            "cpu": "39.3 %",
+            "loopBusy": "69.8 %",
+            "loopP99": "20.9",
+            "database": "2.3 s of 8269 statements",
+            "rss": "163 to 176",
+            "heap": "46 to 61"
         }
     ],
     "explain": [
@@ -152,23 +314,23 @@
         {
             "query": "L3 record an expense, slowest statement",
             "before": "5.8 ms: the sum over 10 000 transactions of the account",
-            "after": "2.9 ms: one row of account_balances"
+            "after": "2.7 ms: one row of account_balances"
         },
         {
             "query": "L4 transfer, slowest statement",
             "before": "5.7 ms: the sum, for both accounts",
-            "after": "2.4 ms: one row of account_balances, for both"
+            "after": "1.6 ms: one row of account_balances, for both"
         },
         {
             "query": "L6 statement (not changed by the fix)",
             "before": "5.6 ms: sums of the movements before and within the year",
-            "after": "5.1 ms: the same"
+            "after": "5.5 ms: the same"
         }
     ],
     "notes": [
-        "\"After\" is the final code, with the fix and the library, and was measured for L1 and MIX only. The other scenarios were not measured again, for lack of time.",
-        "So the fix and the library are not compared separately, and nothing here says how L3 and L4 end up: a run of them beside builds missed their target and is not used.",
-        "The profile at 22:27 ran while other tests used the machine; no conclusion about time rests on it.",
+        "\"After\" is the final code, measured for all scenarios at 01:58 on 2026-12-17. The run of 00:31 is the same code and is kept for comparison: the machine was busy then, as the same commit of `main` gave a p95 of MIX from 31 to 106 ms around it. Alternated run by run, `main` and the fix of T5-PERF-3 gave 31 to 36 ms and 32 to 34 ms, six runs each.",
+        "L3, L4 and L6 still miss their targets. L3: p95 by repeat 4495, 16 and 14 ms, with 31 %, 0.03 % and 0 % of the writes refused. L4 misses only \"no errors\", with 0.07 %. L6 was not changed by the fix ([audit](../%235/audit.md), T5-PERF-4).",
+        "The fix of the balance and the library are not compared separately.",
         "Staging was not measured."
     ]
 }
