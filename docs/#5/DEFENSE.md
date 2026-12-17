@@ -16,26 +16,27 @@ The [audit](../%235/audit.md) has every finding; the top three:
    found, so the fix is judged by L1.
 3. Staging was not measured (T5-PERF-2): every number is local.
 
-The rest: after the fix only L1 and MIX are reported (T5-AI-CUT-1), `make mutation` was not run
-after the critical files moved (T5-AI-CUT-2), and the workspace, move and DI are one commit, `6df2cf8`
-(T5-AI-CUT-3). L3 and L4 have no usable "after" numbers.
+The rest: the workspace, move and DI are one commit, `6df2cf8` (T5-AI-CUT-3). Found after the merge:
+writes on different accounts conflicted (T5-PERF-3, fixed in `9b9b110`). Open: at 50 requests/s L3 and
+L6 miss their targets and L4 refuses 0.07 % (T5-PERF-4).
 
 ## The bottleneck
 
 Every balance was a `SUM` over all movements of the account, 91 % of the database time of MIX.
 
-| 50 requests/s         | p50       | p95       | p99       | Spread of p95 | Errors  |
-| --------------------- | --------- | --------- | --------- | ------------- | ------- |
-| L1 before, `e6cdcc7`  | 2007.3 ms | 2499.8 ms | 2592.8 ms | 6.3 ms        | 52.82 % |
-| L1 after, `5c18309`   | 3.5 ms    | 9.9 ms    | 89.4 ms   | 29.3 ms       | 0.00 %  |
-| MIX before, `e6cdcc7` | 19.8 ms   | 222.7 ms  | 701.3 ms  | 491.8 ms      | 0.31 %  |
-| MIX after, `5c18309`  | 5.1 ms    | 32.4 ms   | 68.5 ms   | 4.3 ms        | 0.00 %  |
+| 50 requests/s         | p50       | p95        | p99        | Spread of p95 | Errors  |
+| --------------------- | --------- | ---------- | ---------- | ------------- | ------- |
+| L1 before, `e6cdcc7`  | 2007.3 ms | 2499.8 ms  | 2592.8 ms  | 6.3 ms        | 52.82 % |
+| L1 after, `9b9b110`   | 3.4 ms    | 4.2 ms     | 4.7 ms     | 0.1 ms        | 0.00 %  |
+| MIX before, `e6cdcc7` | 19.8 ms   | 222.7 ms   | 701.3 ms   | 491.8 ms      | 0.31 %  |
+| MIX after, `9b9b110`  | 4.4 ms    | 29.8 ms    | 36.9 ms    | 0.5 ms        | 0.00 %  |
+| L4 before, `e6cdcc7`  | 4129.8 ms | 11164.5 ms | 11952.8 ms | 2328.7 ms     | 86.95 % |
+| L4 after, `9b9b110`   | 11.0 ms   | 17.8 ms    | 286.9 ms   | 1.5 ms        | 0.07 %  |
 
-- Not noise: on L1 the gain of 2489.9 ms is far above the spread of either run (6.3 and 29.3 ms). On
+- Not noise: on L1 the gain of 2495.6 ms is far above the spread of either run (6.3 and 0.1 ms). On
   MIX the gain is below the spread before the fix, so it proves nothing.
 - Waiting, not CPU: under MIX before the fix the balance query was 91 % of the database time, and the
-  process used under half of one CPU. The profiles after it show far less time in PostgreSQL; they
-  were not taken on a reserved machine, so no exact figure rests on them.
+  process used under half of one CPU. After it, PostgreSQL takes 2.3 s instead of 26.8 s of the window.
 - `EXPLAIN`: the list of accounts went from 24.8 ms over every movement to 0.063 ms over five rows
   of `account_balances` ([ADR 0016](../../adr/0016-stored-account-balance.md), `d19b260`).
 
