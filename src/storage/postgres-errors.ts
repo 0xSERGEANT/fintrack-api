@@ -110,6 +110,15 @@ function isStorageFailure(error: unknown): boolean {
     );
 }
 
+/** 503 for a change that other requests kept from being made. */
+export function writeConflict(): UnavailableError {
+    return new UnavailableError(
+        'write_conflict',
+        'The change conflicted with other requests, try again',
+        RETRY_AFTER_SECONDS,
+    );
+}
+
 /**
  * The one place where what the storage raises becomes what the application answers (T2-AC-6):
  * - a conflict that is still there after the last attempt, and a database that cannot be reached
@@ -123,11 +132,7 @@ export function mapStorageError(error: unknown): unknown {
         return error;
     }
     if (isRetryable(error)) {
-        return new UnavailableError(
-            'write_conflict',
-            'The change conflicted with other requests, try again',
-            RETRY_AFTER_SECONDS,
-        );
+        return writeConflict();
     }
     if (isUnavailable(error)) {
         return new UnavailableError(

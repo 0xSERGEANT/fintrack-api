@@ -48,17 +48,19 @@ export class TransfersService {
         idempotencyKey: string | undefined,
     ): Promise<Reply<TransferView>> {
         assertDistinctAccounts(input);
-        const hash = requestHash('POST /transfers', input);
-        return this.runner.run(() =>
-            replayOrRun(this.idempotency, idempotencyKey, hash, async () => {
-                const from = await this.accounts.requireActive(userId, input.fromAccountId);
-                const to = await this.accounts.requireActive(userId, input.toAccountId);
-                const transfer = newTransfer(from, to, input);
-                await this.accounts.requireRoom(from, -transfer.amount.amountMinor);
-                await this.accounts.requireRoom(to, transfer.amount.amountMinor);
-                await this.transfers.add(transfer);
-                return toTransferView(transfer);
-            }),
-        );
+        const request = {
+            key: idempotencyKey,
+            hash: requestHash('POST /transfers', input),
+            accounts: [input.fromAccountId, input.toAccountId],
+        };
+        return replayOrRun(this.idempotency, this.runner, request, async () => {
+            const from = await this.accounts.requireActive(userId, input.fromAccountId);
+            const to = await this.accounts.requireActive(userId, input.toAccountId);
+            const transfer = newTransfer(from, to, input);
+            await this.accounts.requireRoom(from, -transfer.amount.amountMinor);
+            await this.accounts.requireRoom(to, transfer.amount.amountMinor);
+            await this.transfers.add(transfer);
+            return toTransferView(transfer);
+        });
     }
 }

@@ -311,16 +311,21 @@ describe.each([
                 {
                     source: 'transaction',
                     sourceId: id(32),
-                    occurredAt: at('10-05'),
+                    occurredAt: at('10-05').toISOString(),
                     amount: uah(-300n),
                 },
                 {
                     source: 'transfer',
                     sourceId: id(41),
-                    occurredAt: at('10-07'),
+                    occurredAt: at('10-07').toISOString(),
                     amount: uah(-200n),
                 },
-                { source: 'transfer', sourceId: id(42), occurredAt: at('10-07'), amount: uah(50n) },
+                {
+                    source: 'transfer',
+                    sourceId: id(42),
+                    occurredAt: at('10-07').toISOString(),
+                    amount: uah(50n),
+                },
             ]);
         });
     });

@@ -33,10 +33,13 @@ describe('T4-AC-8 migrations change the structure only', () => {
         expect(indexed.filter((table) => !created.includes(table))).toEqual([]);
     });
 
+    // The body of a function changes data when it is called later, not when the migration runs.
     it.each(migrations.filter(([name]) => name !== FILLS_ITS_TABLE))(
         '%s updates no data',
         (_name, sql) => {
-            expect(sql).not.toMatch(/^\s*(INSERT|UPDATE|DELETE|MERGE|COPY)\b/im);
+            expect(sql.replaceAll(/CREATE FUNCTION[^$]*\$\$[^$]*\$\$/g, '')).not.toMatch(
+                /^\s*(INSERT|UPDATE|DELETE|MERGE|COPY)\b/im,
+            );
         },
     );
 });

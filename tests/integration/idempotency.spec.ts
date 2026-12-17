@@ -9,6 +9,7 @@ import {
     openAccount,
     openCategory,
     startApp,
+    startInstance,
 } from '../scenarios/helpers.js';
 import { databaseUrl } from '../support/database.js';
 
@@ -101,6 +102,32 @@ describe('T2-AC-5 idempotent POST on a real database', () => {
             expectProblem(reply, 422, 'idempotency_key_reused');
             expect(await records()).toBe(before);
         });
+    });
+
+    it('answers with the first response also when two instances get the key at once', async () => {
+        const another = await startInstance({ STORAGE: 'postgres', DATABASE_URL: databaseUrl() });
+        const before = await transactionsOf();
+        const rounds = 10;
+
+        for (let round = 0; round < rounds; round += 1) {
+            const key = randomUUID();
+            const body = {
+                accountId: account,
+                categoryId: income,
+                amountMinor: '1',
+                occurredAt: AT,
+            };
+            const [one, two] = await Promise.all([
+                api.post('/transactions', body, keyed(key)),
+                another.post('/transactions', body, keyed(key)),
+            ]);
+
+            expect([one.statusCode, two.statusCode]).toEqual([201, 201]);
+            expect(two.json()).toEqual(one.json());
+        }
+        await another.close();
+
+        expect(await transactionsOf()).toBe(Math.min(before + rounds, 100));
     });
 
     it('moves the money once, whatever the number of repeats', async () => {

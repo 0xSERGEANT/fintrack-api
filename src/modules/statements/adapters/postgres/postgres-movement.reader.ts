@@ -4,13 +4,8 @@ import { Prisma, PrismaService } from '../../../../storage/index.js';
 import type { Movement } from '../../domain/statement.js';
 import type { MovementReader } from '../../ports/movement.reader.js';
 
-interface MovementRow {
-    source: 'transaction' | 'transfer';
-    sourceId: string;
-    occurredAt: Date;
-    amount: bigint;
-    currency: string;
-}
+/** A movement in the JSON of the database: source, ID, time, and the amount as text (a bigint). */
+type MovementTuple = ['transaction' | 'transfer', string, string, string];
 
 @Injectable()
 export class PostgresMovementReader implements MovementReader {
@@ -38,10 +33,22 @@ export class PostgresMovementReader implements MovementReader {
         return Money.of(row?.balance ?? 0n, row?.currency ?? 'XXX');
     }
 
-    /** Transactions and both sides of transfers in `[from, to)`, signed, oldest first. */
+    /**
+     * Transactions and both sides of transfers in `[from, to)`, signed, oldest first. They come as
+     * one JSON text: a year has thousands of them, and a row of its own for each kept the process
+     * busy with the driver and the garbage collector (T5-PERF-4).
+     */
     async movementsBetween(accountId: string, from: Date, to: Date): Promise<readonly Movement[]> {
-        const rows = await this.prisma.db.$queryRaw<MovementRow[]>(Prisma.sql`
-            SELECT m.source, m."sourceId", m."occurredAt", m.amount, a.currency
+        const rows = await this.prisma.db.$queryRaw<
+            { currency: string; movements: string }[]
+        >(Prisma.sql`
+            SELECT a.currency,
+                   '[' || string_agg(
+                       '["' || m.source || '","' || m."sourceId" || '","'
+                           || to_char(m."occurredAt" AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
+                           || '","' || m.amount || '"]',
+                       ',' ORDER BY m."occurredAt", m."sourceId"
+                   ) || ']' AS movements
             FROM (
                 SELECT 'transaction' AS source, t.id AS "sourceId", t.occurred_at AS "occurredAt",
                        (CASE c.kind WHEN 'income' THEN t.amount_minor ELSE -t.amount_minor END)::bigint AS amount
@@ -56,13 +63,17 @@ export class PostgresMovementReader implements MovementReader {
                   AND x.occurred_at >= ${from} AND x.occurred_at < ${to}
             ) m
             JOIN accounts a ON a.id = ${accountId}::uuid
-            ORDER BY m."occurredAt", m."sourceId"
+            GROUP BY a.currency
         `);
-        return rows.map((row) => ({
-            source: row.source,
-            sourceId: row.sourceId,
-            occurredAt: row.occurredAt,
-            amount: Money.of(row.amount, row.currency),
-        }));
+        return rows.flatMap(({ currency, movements }) =>
+            (JSON.parse(movements) as MovementTuple[]).map(
+                ([source, sourceId, occurredAt, amount]) => ({
+                    source,
+                    sourceId,
+                    occurredAt,
+                    amount: Money.of(BigInt(amount), currency),
+                }),
+            ),
+        );
     }
 }

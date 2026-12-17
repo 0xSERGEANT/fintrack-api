@@ -136,19 +136,20 @@ describe('T3-AC-6 transactions', () => {
         expect(page).toEqual({ items: [SHOWN], nextCursor: 'next' });
     });
 
-    it('looks the key up, checks, stores and saves the key inside one transaction', async () => {
+    it('looks the key up, then checks, stores and saves the key in one transaction', async () => {
         const { service, runner, added } = transactions();
 
         const reply = await service.record(USER, INPUT, 'k1');
 
         expect(runner.calls).toEqual([
-            'find key k1 in transaction',
+            'find key k1',
             'findById card in transaction',
             'findById category food in transaction',
             'balanceOf card in transaction',
             'add transaction in transaction',
             'save key k1 in transaction',
         ]);
+        expect(runner.accounts).toEqual([['card']]);
         expect(reply).toEqual({
             statusCode: 201,
             body: {

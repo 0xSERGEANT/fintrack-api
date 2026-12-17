@@ -72,6 +72,29 @@ describe('T2-AC-6 the database fails', () => {
         });
     });
 
+    it('answers every parallel write on one account in time when the database is silent', async () => {
+        const url = databaseAddress();
+        url.hostname = '10.255.255.1';
+        const prisma = new PrismaService(
+            loadConfig({ NODE_ENV: 'test', DATABASE_URL: url.toString() }),
+            new SqlCounter(),
+        );
+        const runner = new PostgresTransactionRunner(prisma);
+        const started = Date.now();
+
+        const failures = await Promise.all(
+            Array.from({ length: 5 }, () =>
+                runner
+                    .run(() => prisma.db.$queryRaw`SELECT 1`, ['card'])
+                    .catch((error: unknown) => error),
+            ),
+        );
+        await prisma.onModuleDestroy();
+
+        expect(failures.every((failure) => failure instanceof UnavailableError)).toBe(true);
+        expect(Date.now() - started).toBeLessThan(WITHIN_MS);
+    });
+
     describe('on the storage itself, as the real errors come', () => {
         const prismaFor = (url: string, env: Record<string, string> = {}): PrismaService =>
             new PrismaService(

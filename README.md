@@ -124,24 +124,27 @@ takes about a minute to wake). Values, one-time setup and rollback:
 
 Decisions are recorded as ADRs in `adr/`, made from the [ADR template](standards/adr-template.md).
 
-| ADR                                                  | Decision                                                                        |
-| ---------------------------------------------------- | ------------------------------------------------------------------------------- |
-| [0001](adr/0001-nestjs-on-fastify.md)                | NestJS on Fastify as the application framework                                  |
-| [0002](adr/0002-modules-with-ports.md)               | Domain modules with ports and a single public `index.ts`                        |
-| [0003](adr/0003-module-boundary-enforcement.md)      | dependency-cruiser enforces the module boundaries of the spec                   |
-| [0004](adr/0004-money-representation.md)             | Money as integer minor units in `bigint`                                        |
-| [0005](adr/0005-transfer-and-balance-model.md)       | Transfer as its own entity; balances derived from movements                     |
-| [0006](adr/0006-es-modules.md)                       | Native ES modules                                                               |
-| [0007](adr/0007-vitest-test-runner.md)               | Vitest as the test runner, instead of Jest from the course stack                |
-| [0008](adr/0008-nestjs-zod-on-nestjs-12.md)          | nestjs-zod on NestJS 12 through an explicit peer override                       |
-| [0009](adr/0009-postgresql-and-prisma.md)            | PostgreSQL 17 and Prisma as the database and ORM                                |
-| [0010](adr/0010-write-consistency.md)                | SERIALIZABLE transactions with retry, Idempotency-Key in the same transaction   |
-| [0011](adr/0011-database-of-integration-tests.md)    | A PostgreSQL container per test run (Testcontainers)                            |
-| [0012](adr/0012-scope-of-mutation-testing.md)        | Mutation testing of the critical logic, killed by unit and property tests       |
-| [0013](adr/0013-ci-and-branch-protection.md)         | GitHub Actions and a ruleset on main                                            |
-| [0014](adr/0014-staging-platform.md)                 | Staging on Render, database on Neon                                             |
-| [0017](adr/0017-request-context-and-dependencies.md) | DI for resources, AsyncLocalStorage for the request ID, the user as an argument |
-| [0018](adr/0018-migrations-at-container-start.md)    | Migrations at container start, indexes built apart                              |
+| ADR                                                    | Decision                                                                        |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------- |
+| [0001](adr/0001-nestjs-on-fastify.md)                  | NestJS on Fastify as the application framework                                  |
+| [0002](adr/0002-modules-with-ports.md)                 | Domain modules with ports and a single public `index.ts`                        |
+| [0003](adr/0003-module-boundary-enforcement.md)        | dependency-cruiser enforces the module boundaries of the spec                   |
+| [0004](adr/0004-money-representation.md)               | Money as integer minor units in `bigint`                                        |
+| [0005](adr/0005-transfer-and-balance-model.md)         | Transfer as its own entity; balances derived from movements                     |
+| [0006](adr/0006-es-modules.md)                         | Native ES modules                                                               |
+| [0007](adr/0007-vitest-test-runner.md)                 | Vitest as the test runner, instead of Jest from the course stack                |
+| [0008](adr/0008-nestjs-zod-on-nestjs-12.md)            | nestjs-zod on NestJS 12 through an explicit peer override                       |
+| [0009](adr/0009-postgresql-and-prisma.md)              | PostgreSQL 17 and Prisma as the database and ORM                                |
+| [0010](adr/0010-write-consistency.md)                  | SERIALIZABLE transactions with retry, Idempotency-Key in the same transaction   |
+| [0011](adr/0011-database-of-integration-tests.md)      | A PostgreSQL container per test run (Testcontainers)                            |
+| [0012](adr/0012-scope-of-mutation-testing.md)          | Mutation testing of the critical logic, killed by unit and property tests       |
+| [0013](adr/0013-ci-and-branch-protection.md)           | GitHub Actions and a ruleset on main                                            |
+| [0014](adr/0014-staging-platform.md)                   | Staging on Render, database on Neon                                             |
+| [0015](adr/0015-accounts-library-boundary-and-di.md)   | Accounts as a library without a framework, its ports through a factory          |
+| [0016](adr/0016-stored-account-balance.md)             | A stored balance per account, kept by triggers                                  |
+| [0017](adr/0017-request-context-and-dependencies.md)   | DI for resources, AsyncLocalStorage for the request ID, the user as an argument |
+| [0018](adr/0018-migrations-at-container-start.md)      | Migrations at container start, indexes built apart                              |
+| [0019](adr/0019-writes-without-avoidable-conflicts.md) | Idempotency-Key looked up before the transaction, writes on one account in turn |
 
 ## Tasks
 

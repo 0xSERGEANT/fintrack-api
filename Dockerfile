@@ -28,6 +28,9 @@ FROM node:24.24.0-alpine
 # Links the package in the registry to the repository, so its workflows may push to it.
 LABEL org.opencontainers.image.source="https://github.com/0xSERGEANT/fintrack-api"
 ENV NODE_ENV=production
+# A statement of a year makes thousands of objects. With the default young generation of 16 MB half of
+# its processor time is garbage collection (T5-PERF-4).
+ENV NODE_OPTIONS=--max-semi-space-size=32
 WORKDIR /app
 COPY --from=dependencies /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
