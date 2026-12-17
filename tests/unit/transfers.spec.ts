@@ -118,7 +118,7 @@ describe('T3-AC-6 transfers', () => {
         const reply = await service.create(USER, INPUT, 'k1');
 
         expect(runner.calls).toEqual([
-            'find key k1 in transaction',
+            'find key k1',
             'findById from in transaction',
             'findById to in transaction',
             'balanceOf from in transaction',
@@ -126,6 +126,7 @@ describe('T3-AC-6 transfers', () => {
             'add transfer in transaction',
             'save key k1 in transaction',
         ]);
+        expect(runner.accounts).toEqual([['from', 'to']]);
         expect(reply).toEqual({ statusCode: 201, body: { ...SHOWN, id: added[0]?.id } });
     });
 

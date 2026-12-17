@@ -4,7 +4,8 @@ import { InvalidInputError, Money, type MoneyJson } from '../../../common/domain
 export interface Movement {
     readonly source: 'transaction' | 'transfer';
     readonly sourceId: string;
-    readonly occurredAt: Date;
+    /** ISO 8601 in UTC with milliseconds, as the API shows it: a year has thousands of them. */
+    readonly occurredAt: string;
     /** Signed: negative for an expense or an outgoing transfer. */
     readonly amount: Money;
 }
@@ -56,7 +57,7 @@ export function buildStatement(
         movements: movements.map((movement) => ({
             source: movement.source,
             sourceId: movement.sourceId,
-            occurredAt: movement.occurredAt.toISOString(),
+            occurredAt: movement.occurredAt,
             amount: movement.amount.toJSON(),
         })),
         closing: closing.toJSON(),

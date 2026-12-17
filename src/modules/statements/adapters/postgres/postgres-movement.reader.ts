@@ -4,8 +4,8 @@ import { Prisma, PrismaService } from '../../../../storage/index.js';
 import type { Movement } from '../../domain/statement.js';
 import type { MovementReader } from '../../ports/movement.reader.js';
 
-/** A movement in the JSON of the database: source, ID, time in ms, and the amount as text (a bigint). */
-type MovementTuple = ['transaction' | 'transfer', string, number, string];
+/** A movement in the JSON of the database: source, ID, time, and the amount as text (a bigint). */
+type MovementTuple = ['transaction' | 'transfer', string, string, string];
 
 @Injectable()
 export class PostgresMovementReader implements MovementReader {
@@ -44,9 +44,9 @@ export class PostgresMovementReader implements MovementReader {
         >(Prisma.sql`
             SELECT a.currency,
                    '[' || string_agg(
-                       '["' || m.source || '","' || m."sourceId" || '",'
-                           || (EXTRACT(EPOCH FROM m."occurredAt") * 1000)::bigint
-                           || ',"' || m.amount || '"]',
+                       '["' || m.source || '","' || m."sourceId" || '","'
+                           || to_char(m."occurredAt" AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
+                           || '","' || m.amount || '"]',
                        ',' ORDER BY m."occurredAt", m."sourceId"
                    ) || ']' AS movements
             FROM (
@@ -70,7 +70,7 @@ export class PostgresMovementReader implements MovementReader {
                 ([source, sourceId, occurredAt, amount]) => ({
                     source,
                     sourceId,
-                    occurredAt: new Date(occurredAt),
+                    occurredAt,
                     amount: Money.of(BigInt(amount), currency),
                 }),
             ),

@@ -182,4 +182,23 @@ describe('T2-AC-4 consistency under concurrency', { timeout: STORM_MS }, () => {
         const refused = replies.filter((reply) => reply.statusCode === 503).length;
         expect(refused).toBeLessThanOrEqual(1);
     });
+
+    it('does not make writes with different Idempotency-Keys conflict (at most 1 of 100 is 503)', async () => {
+        const accounts = await Promise.all(Array.from({ length: 100 }, () => openAccount(api)));
+        await analyze();
+
+        const replies = await Promise.all(
+            accounts.map((accountId, index) =>
+                api.post(
+                    '/transactions',
+                    { accountId, categoryId: income, amountMinor: '5', occurredAt: AT },
+                    { headers: { 'idempotency-key': `burst-${String(index)}` } },
+                ),
+            ),
+        );
+
+        done(replies);
+        const refused = replies.filter((reply) => reply.statusCode === 503).length;
+        expect(refused).toBeLessThanOrEqual(1);
+    });
 });

@@ -28,3 +28,4 @@ export {
     type Reply,
     requestHash,
 } from './idempotency.js';
+export { type Patience, Turns } from './turns.js';

@@ -4,5 +4,9 @@
  * SERIALIZABLE transaction and retries it. A class, so it is also the injection token.
  */
 export abstract class TransactionRunner {
-    abstract run<T>(work: () => Promise<T>): Promise<T>;
+    /**
+     * `accounts` are the IDs of the accounts whose balance `work` changes. It is a hint: a runner
+     * may use it to keep such work apart, and what it guarantees is the same without it.
+     */
+    abstract run<T>(work: () => Promise<T>, accounts?: readonly string[]): Promise<T>;
 }

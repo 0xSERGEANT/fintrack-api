@@ -25,6 +25,7 @@ export {
     requestHash,
     toPage,
     TransactionRunner,
+    Turns,
     UnauthenticatedError,
     UnavailableError,
     UnprocessableError,

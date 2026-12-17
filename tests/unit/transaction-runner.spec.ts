@@ -113,4 +113,86 @@ describe('T3-AC-1 retries of the transaction runner, without a database', () => 
         expect(opened.count).toBe(1);
         expect(pauses).toEqual([]);
     });
+
+    it('runs the work that changes one balance in turn, and other work beside it', async () => {
+        const { runner } = prisma([]);
+        const log: string[] = [];
+        const work = (name: string) => async (): Promise<void> => {
+            log.push(`${name} starts`);
+            await new Promise((resolve) => setImmediate(resolve));
+            log.push(`${name} ends`);
+        };
+
+        await Promise.all([
+            runner.run(work('first'), ['card']),
+            runner.run(work('second'), ['cash', 'card']),
+            runner.run(work('other'), ['savings']),
+        ]);
+
+        expect(log.indexOf('second starts')).toBeGreaterThan(log.indexOf('first ends'));
+        expect(log.indexOf('other starts')).toBeLessThan(log.indexOf('first ends'));
+    });
+
+    /** Work that ends when it is told to. */
+    function held() {
+        let finish = (): void => undefined;
+        let fail = (_error: Error): void => undefined;
+        const ended = new Promise<void>((resolve, reject) => {
+            finish = resolve;
+            fail = reject;
+        });
+        return {
+            work: () => ended,
+            finish: () => {
+                finish();
+            },
+            fail: (error: Error) => {
+                fail(error);
+            },
+        };
+    }
+
+    it('waits 2 s for its turn, then answers 503 without running', async () => {
+        vi.useFakeTimers();
+        const { runner } = prisma([]);
+        const slow = held();
+        const first = runner.run(slow.work, ['card']);
+        const work = vi.fn(() => Promise.resolve('done'));
+        const late = vi.fn();
+        const waiting = runner.run(work, ['card']).catch(late);
+
+        await vi.advanceTimersByTimeAsync(1_999);
+        expect(late).not.toHaveBeenCalled();
+        await vi.advanceTimersByTimeAsync(1);
+        await waiting;
+
+        expect(late).toHaveBeenCalledWith(expect.objectContaining({ code: 'write_conflict' }));
+        expect(work).not.toHaveBeenCalled();
+        slow.finish();
+        await first;
+        vi.useRealTimers();
+    });
+
+    it('gives the 503 of an unavailable database to the work that waited, not to later work', async () => {
+        const { runner } = prisma([]);
+        const down = held();
+        const first = runner.run(down.work, ['card']);
+        const work = vi.fn(() => Promise.resolve('done'));
+        const waiting = runner.run(work, ['card']);
+        down.fail(Object.assign(new Error('down'), { code: 'ECONNREFUSED' }));
+
+        await expect(first).rejects.toMatchObject({ code: 'database_unavailable' });
+        await expect(waiting).rejects.toMatchObject({ code: 'database_unavailable' });
+        expect(work).not.toHaveBeenCalled();
+        await expect(runner.run(work, ['card'])).resolves.toBe('done');
+    });
+
+    it('runs the work that waited for one that only lost its conflicts', async () => {
+        const { runner } = prisma(times(MAX_ATTEMPTS));
+        const first = runner.run(() => Promise.resolve(null), ['card']);
+        const waiting = runner.run(() => Promise.resolve('done'), ['card']);
+
+        await expect(first).rejects.toMatchObject({ code: 'write_conflict' });
+        await expect(waiting).resolves.toBe('done');
+    });
 });

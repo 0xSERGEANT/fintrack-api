@@ -36,7 +36,7 @@ export class MemoryMovementReader implements MovementReader {
                 .map((movement) => ({
                     source: movement.source,
                     sourceId: movement.sourceId,
-                    occurredAt: movement.occurredAt,
+                    occurredAt: movement.occurredAt.toISOString(),
                     amount: Money.of(movement.signedMinor, currency),
                 })),
         );

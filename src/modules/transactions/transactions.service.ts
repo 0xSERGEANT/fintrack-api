@@ -59,20 +59,19 @@ export class TransactionsService {
         input: RecordTransactionInput,
         idempotencyKey: string | undefined,
     ): Promise<Reply<TransactionView>> {
-        const hash = requestHash('POST /transactions', input);
-        return this.runner.run(() =>
-            replayOrRun(this.idempotency, idempotencyKey, hash, async () => {
-                const account = await this.accounts.requireActive(userId, input.accountId);
-                const category = await this.categories.require(userId, input.categoryId);
-                const transaction = newTransaction(account, input);
-                const change = transaction.amount.amountMinor;
-                await this.accounts.requireRoom(
-                    account,
-                    category.kind === 'income' ? change : -change,
-                );
-                await this.transactions.add(transaction);
-                return toTransactionView(transaction);
-            }),
-        );
+        const request = {
+            key: idempotencyKey,
+            hash: requestHash('POST /transactions', input),
+            accounts: [input.accountId],
+        };
+        return replayOrRun(this.idempotency, this.runner, request, async () => {
+            const account = await this.accounts.requireActive(userId, input.accountId);
+            const category = await this.categories.require(userId, input.categoryId);
+            const transaction = newTransaction(account, input);
+            const change = transaction.amount.amountMinor;
+            await this.accounts.requireRoom(account, category.kind === 'income' ? change : -change);
+            await this.transactions.add(transaction);
+            return toTransactionView(transaction);
+        });
     }
 }

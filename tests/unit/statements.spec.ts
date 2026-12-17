@@ -30,7 +30,7 @@ function statements() {
                     {
                         source: 'transaction' as const,
                         sourceId: 't1',
-                        occurredAt: new Date('2026-10-05T00:00:00Z'),
+                        occurredAt: '2026-10-05T00:00:00.000Z',
                         amount: Money.of(-30n, 'UAH'),
                     },
                 ]);

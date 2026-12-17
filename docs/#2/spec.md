@@ -107,9 +107,10 @@ erDiagram
 | S8            | category, upsert; one join              | 2; 1  | yes; no     |
 | S9            | account, opening, movements             | 3     | snapshot    |
 
-[ADR 0010](../../adr/0010-write-consistency.md).
+[ADR 0010](../../adr/0010-write-consistency.md),
+[0019](../../adr/0019-writes-without-avoidable-conflicts.md).
 
-- Retry only serialization failure and deadlock: 5 attempts, 50 ms backoff doubling, then 503.
+- Retry serialization failure and deadlock: 5 attempts, 50 ms backoff doubling, then 503.
 - `Idempotency-Key` on S6, S7 POST: key, hash, response stored in that transaction; UNIQUE
   stops duplicates; a parallel one gets the first response.
 - Timeouts: connect 2 s, statement 5 s, client 0.5 s later. Down: 503, `Retry-After: 5` in 3 s;

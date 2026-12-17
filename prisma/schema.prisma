@@ -38,7 +38,7 @@ model Account {
 }
 
 // The balance of an account (ADR 0016). Only database triggers write it, in the transaction of the
-// movement; they are SQL in prisma/migrations, as Prisma cannot express them.
+// account or of the movement; they are SQL in prisma/migrations, as Prisma cannot express them.
 model AccountBalance {
   accountId    String  @id @map("account_id") @db.Uuid
   balanceMinor BigInt  @map("balance_minor")

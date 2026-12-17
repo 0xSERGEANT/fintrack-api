@@ -66,6 +66,14 @@ describe('T5-AC-7 a stored balance equals its movements (ADR 0016)', () => {
             [account, category, amount, AT],
         );
 
+    it('is there, at zero, as soon as the account is', async () => {
+        const rows = await db.query<{ balance: string }>(
+            'SELECT balance_minor::text AS balance FROM account_balances',
+        );
+
+        expect(rows.rows).toEqual([{ balance: '0' }, { balance: '0' }]);
+    });
+
     it('follows every insert, change and delete of a movement', async () => {
         expect(await balances()).toEqual(['0', '0']);
 

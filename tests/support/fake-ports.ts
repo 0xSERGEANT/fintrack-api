@@ -11,13 +11,16 @@ import type { Account, AccountWithBalance } from '@fintrack/accounts';
 /** A runner that knows whether a call is made inside `run`, and records each call with it. */
 export class RecordingRunner extends TransactionRunner {
     readonly calls: string[] = [];
+    /** The accounts named by each run. */
+    readonly accounts: (readonly string[] | undefined)[] = [];
     private inside = false;
 
     record(call: string): void {
         this.calls.push(this.inside ? `${call} in transaction` : call);
     }
 
-    async run<T>(work: () => Promise<T>): Promise<T> {
+    async run<T>(work: () => Promise<T>, accounts?: readonly string[]): Promise<T> {
+        this.accounts.push(accounts);
         this.inside = true;
         try {
             return await work();
