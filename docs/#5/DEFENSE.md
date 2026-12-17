@@ -17,8 +17,10 @@ The [audit](../%235/audit.md) has every finding; the top three:
 3. Staging was not measured (T5-PERF-2): every number is local.
 
 The rest: the workspace, move and DI are one commit, `6df2cf8` (T5-AI-CUT-3). Found after the merge:
-writes on different accounts conflicted (T5-PERF-3, fixed in `9b9b110`). Open: at 50 requests/s L3 and
-L6 miss their targets and L4 refuses 0.07 % (T5-PERF-4).
+writes on different accounts conflicted (T5-PERF-3, fixed in `9b9b110`), and L3, L4 and L6 missed
+their targets (T5-PERF-4, fixed in `4aaba75` and `1fd2f25`,
+[ADR 0019](../../adr/0019-writes-without-avoidable-conflicts.md)). Now nothing is refused at 50
+requests/s: p95 of L3 22.7 ms, L4 44.5 ms, L6 244.3 ms. One repeat of L4 in six was slow, 1179 ms.
 
 ## The bottleneck
 
